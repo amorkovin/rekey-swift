@@ -1,0 +1,10 @@
+.DS_Store
+# XcodeGen generates the project from project.yml
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+dist/
+*.p12
+*.key
