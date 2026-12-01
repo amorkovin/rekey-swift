@@ -50,11 +50,11 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 
 | Folder | Contents |
 |---|---|
-| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `PlaceholderServices` (stand-ins until modules land; also usable as test fakes) |
+| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2, hotkey (re-)registration), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `ModalAlertPresenter`, `TemporaryAPIKeyDialog` (until Settings exists), `PlaceholderServices` (translation-window stub; in-memory settings/secrets used as test fakes) |
 | `Contracts/` | shared value types (`AppSettings`, `Action`, `ProviderID`, `KeyCombo`, `LLMError`, `IndicatorState`, …) and one protocol per service |
 | `Core/Settings`, `Core/Secrets`, `Core/LLM` | `SettingsStoring`, `SecretsStoring`, `LLMClient` implementations |
 | `System/Hotkeys`, `System/Keystrokes`, `System/Clipboard`, `System/Permissions` | `HotkeyRegistering` (+ accelerator parser as a `KeyCombo` extension), `KeystrokeSending`, `ClipboardManaging`, `PermissionsChecking` |
-| `Flow/` | `ActionRunner` (stage 3) |
+| `Flow/` | `ActionRunner` (spec 02 §3: action flow + translator grab), `ActionError` (indicator text/button/alert), `FlowCollaborators` (`AlertPresenting`, `TranslationWindowOpening`, `ActionRunnerHooks` with the injectable sleep) |
 | `UI/StatusItem`, `UI/Indicator`, `UI/Result`, `UI/Translation`, `UI/Onboarding`, `UI/Settings` | menu-bar item, `IndicatorPresenting`, `ResultPresenting` + `SpeechSpeaking`, windows |
 | `Resources/` | `Assets.xcassets` (AppIcon, `StatusIcon`/`StatusIconBusy` template images), `Rekey.entitlements` (empty: no sandbox, no apple-events) |
 
@@ -68,6 +68,7 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 - **The indicator must never take focus** (non-activating `NSPanel`, `canBecomeKey == false`), otherwise ⌘V lands in it.
 - **Check Accessibility before every action** — `CGEvent` posting fails silently without it, which would look like "no text selected".
 - **One action at a time;** the translation window's selection grab must not overlap with a running action. `Esc` is a global hotkey only while an action runs.
+- **Register action hotkeys with `kEventHotKeyExclusive`.** Without it macOS lets two processes hold the same combo (both fire, no error), so a conflict with the Electron Rekey or another app goes unreported. Esc stays non-exclusive.
 - **Suspend global hotkeys while the shortcut recorder listens**, otherwise the OS delivers them to Rekey instead of the recorder.
 - **Never log API keys or request headers.** Map provider errors to plain messages (spec 01) and log only those.
 - **An explicit Edit menu is required** even in an LSUIElement app, or ⌘C/⌘V/⌘A don't work in text fields.
