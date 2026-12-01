@@ -27,14 +27,38 @@ Rekey is a personal macOS menu-bar app: **actions** (name + global shortcut + pr
 
 ## Commands
 
-`xcode-select` on this machine points to Command Line Tools; prefix Xcode commands with `DEVELOPER_DIR` (or the user runs `sudo xcode-select -s /Applications/Xcode.app`).
+```bash
+scripts/build.sh [Debug|Release]   # xcodegen + xcodebuild into build/DerivedData, codesign --verify; prints the .app path
+scripts/test.sh                    # xcodegen + xcodebuild test (extra args are passed through, e.g. -only-testing:RekeyTests/AppSettingsTests)
+open build/DerivedData/Build/Products/Debug/Rekey.app
+```
+
+The scripts set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` themselves (`xcode-select` on this machine points to Command Line Tools) and sign with "Rekey Local Signing" when `security find-identity -v -p codesigning` lists it, else ad-hoc. Raw equivalents:
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodegen generate
-xcodebuild -project Rekey.xcodeproj -scheme Rekey -configuration Debug build
-xcodebuild -project Rekey.xcodeproj -scheme Rekey test
+xcodebuild -project Rekey.xcodeproj -scheme Rekey -configuration Debug -derivedDataPath build/DerivedData build
+xcodebuild -project Rekey.xcodeproj -scheme Rekey -derivedDataPath build/DerivedData test
 ```
+
+The Electron Rekey (`/Applications/Rekey.app`, bundle id `com.andreymorkovin.rekey`) may be running: never `pkill -x Rekey`; stop the Swift build by path (`pkill -f 'DerivedData/Build/Products/.*/Rekey.app'`).
+
+## Architecture
+
+One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTests`. The test bundle is not hosted: it compiles all app sources except `App/main.swift` and `Resources/` itself, so tests never launch the menu-bar app (tests use Swift Testing). New files in the folders below are picked up by `xcodegen generate`; no `project.yml` edit needed.
+
+| Folder | Contents |
+|---|---|
+| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `PlaceholderServices` (stand-ins until modules land; also usable as test fakes) |
+| `Contracts/` | shared value types (`AppSettings`, `Action`, `ProviderID`, `KeyCombo`, `LLMError`, `IndicatorState`, …) and one protocol per service |
+| `Core/Settings`, `Core/Secrets`, `Core/LLM` | `SettingsStoring`, `SecretsStoring`, `LLMClient` implementations |
+| `System/Hotkeys`, `System/Keystrokes`, `System/Clipboard`, `System/Permissions` | `HotkeyRegistering` (+ accelerator parser as a `KeyCombo` extension), `KeystrokeSending`, `ClipboardManaging`, `PermissionsChecking` |
+| `Flow/` | `ActionRunner` (stage 3) |
+| `UI/StatusItem`, `UI/Indicator`, `UI/Result`, `UI/Translation`, `UI/Onboarding`, `UI/Settings` | menu-bar item, `IndicatorPresenting`, `ResultPresenting` + `SpeechSpeaking`, windows |
+| `Resources/` | `Assets.xcassets` (AppIcon, `StatusIcon`/`StatusIconBusy` template images), `Rekey.entitlements` (empty: no sandbox, no apple-events) |
+
+**The Contracts rule:** a module depends only on `Contracts/` (and system frameworks), never on another module's files. `AppServices.live()` is the only place that names concrete service types and wires them together; `AppDelegate` and the flow get services from it as protocol types. Change a contract only deliberately (it is the interface other modules are built against) and keep its doc comment pointing at the spec section. Exception: pure value-type extensions on `Contracts` types (e.g. `KeyCombo` parsing from `System/Hotkeys`) may be used anywhere.
 
 ## Code rules and gotchas (carried over from the Electron app)
 
