@@ -33,7 +33,7 @@ scripts/test.sh                    # xcodegen + xcodebuild test (extra args are 
 open build/DerivedData/Build/Products/Debug/Rekey.app
 ```
 
-The scripts set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` themselves (`xcode-select` on this machine points to Command Line Tools) and sign with "Rekey Local Signing" when `security find-identity -v -p codesigning` lists it, else ad-hoc. Raw equivalents:
+The scripts set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` themselves (harmless now that `xcode-select` points to Xcode) and sign with "Rekey Local Signing" when `security find-identity -v -p codesigning` lists it, else ad-hoc. Raw equivalents:
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -61,6 +61,7 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 **The Contracts rule:** a module depends only on `Contracts/` (and system frameworks), never on another module's files. `AppServices.live()` is the only place that names concrete service types and wires them together; `AppDelegate` and the flow get services from it as protocol types. Change a contract only deliberately (it is the interface other modules are built against) and keep its doc comment pointing at the spec section. Exception: pure value-type extensions on `Contracts` types (e.g. `KeyCombo` parsing from `System/Hotkeys`) may be used anywhere.
 
 ## Code rules and gotchas (carried over from the Electron app)
+- **`ENABLE_DEBUG_DYLIB: NO` must stay in `project.yml`.** The self-signed identity has no Team ID, so hardened-runtime library validation refuses Xcode's separate `Rekey.debug.dylib` and the Debug build crashes at launch ("different Team IDs"). For the same reason the app must not embed any other dylib or framework.
 
 - **Keystroke timing is fragile.** Wait 800 ms before posting ⌘X/⌘C so the user releases the hotkey modifiers; after ⌘V wait 600 ms before restoring the clipboard (the target app reads it asynchronously). Detect the copy via `NSPasteboard.changeCount` instead of a fixed 200 ms sleep. Change timings only with a clear reason and manual testing in several apps (TextEdit, Notes, Safari, Slack, VS Code).
 - **Replace mode uses ⌘X on purpose** — the paste replaces the cut region. On error or cancel after a cut, paste the cut text back; never paste error text into the user's document.
