@@ -17,8 +17,11 @@ struct HotkeyManagerTests {
         var takenElsewhere: [Hotkey] = []
         private(set) var registerCount = 0
 
-        func register(keyCode: UInt32, modifiers: UInt32, id: UInt32) -> OSStatus {
+        private(set) var exclusiveIDs: Set<UInt32> = []
+
+        func register(keyCode: UInt32, modifiers: UInt32, id: UInt32, exclusive: Bool) -> OSStatus {
             registerCount += 1
+            if exclusive { exclusiveIDs.insert(id) }
             let hotkey = Hotkey(keyCode: keyCode, modifiers: modifiers)
             if takenElsewhere.contains(hotkey) || active.values.contains(hotkey) {
                 return OSStatus(eventHotKeyExistsErr)
@@ -72,6 +75,12 @@ struct HotkeyManagerTests {
         #expect(failures.isEmpty)
         #expect(manager.failures.isEmpty)
         #expect(system.active.count == 3)
+        // Exclusive, so a combo held by another process is reported instead of firing in both.
+        #expect(system.exclusiveIDs == Set(system.active.keys))
+        #expect(manager.enableEscape {})
+        #expect(system.active.count == 4)
+        #expect(system.exclusiveIDs.count == 3)
+        manager.disableEscape()
         #expect(system.isActive("Control+Alt+Shift+G"))
         #expect(system.isActive("Control+Shift+T"))
 
@@ -253,8 +262,8 @@ struct CarbonHotkeySystemTests {
             system.unregister(id: 1)
             system.unregister(id: 2)
         }
-        let first = system.register(keyCode: keyCode, modifiers: modifiers, id: 1)
-        let second = system.register(keyCode: keyCode, modifiers: modifiers, id: 2)
+        let first = system.register(keyCode: keyCode, modifiers: modifiers, id: 1, exclusive: true)
+        let second = system.register(keyCode: keyCode, modifiers: modifiers, id: 2, exclusive: false)
         #expect(first == noErr)
         #expect(second == OSStatus(eventHotKeyExistsErr))
     }

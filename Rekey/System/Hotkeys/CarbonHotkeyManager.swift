@@ -55,7 +55,8 @@ final class CarbonHotkeyManager: HotkeyRegistering {
             return true
         }
         let id = allocateID()
-        let status = system.register(keyCode: UInt32(kVK_Escape), modifiers: 0, id: id)
+        // Not exclusive: Esc must work even if another app also registered it.
+        let status = system.register(keyCode: UInt32(kVK_Escape), modifiers: 0, id: id, exclusive: false)
         guard status == noErr else {
             log.error("Couldn't register Esc: \(Self.describe(status), privacy: .public)")
             return false
@@ -105,7 +106,9 @@ final class CarbonHotkeyManager: HotkeyRegistering {
                 continue
             }
             let id = allocateID()
-            let status = system.register(keyCode: UInt32(combo.keyCode), modifiers: combo.carbonModifiers, id: id)
+            // Exclusive, so a combo another process (e.g. the Electron Rekey) holds is reported as a failure
+            // instead of both apps reacting to it. Spec 02 §1.1, §2.2.
+            let status = system.register(keyCode: UInt32(combo.keyCode), modifiers: combo.carbonModifiers, id: id, exclusive: true)
             guard status == noErr else {
                 log.error("Couldn't register \(binding.accelerator, privacy: .public): \(Self.describe(status), privacy: .public)")
                 failures.append(failure)

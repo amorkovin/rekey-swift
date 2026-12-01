@@ -8,8 +8,10 @@ protocol HotkeySystem: AnyObject {
     /// Called on the main actor, outside the Carbon event callback, with the id of a pressed hotkey.
     var onPressed: (@MainActor (UInt32) -> Void)? { get set }
 
-    /// `RegisterEventHotKey`; returns its `OSStatus` (`noErr` on success).
-    func register(keyCode: UInt32, modifiers: UInt32, id: UInt32) -> OSStatus
+    /// `RegisterEventHotKey`; returns its `OSStatus` (`noErr` on success). `exclusive` passes
+    /// `kEventHotKeyExclusive`: without it macOS lets another process register the same combo (both then
+    /// fire), so a conflict with another app or the Electron Rekey would go unreported.
+    func register(keyCode: UInt32, modifiers: UInt32, id: UInt32, exclusive: Bool) -> OSStatus
 
     /// `UnregisterEventHotKey`; a no-op for an unknown id.
     func unregister(id: UInt32)
@@ -42,14 +44,15 @@ final class CarbonHotkeySystem: HotkeySystem {
         }
     }
 
-    func register(keyCode: UInt32, modifiers: UInt32, id: UInt32) -> OSStatus {
+    func register(keyCode: UInt32, modifiers: UInt32, id: UInt32, exclusive: Bool) -> OSStatus {
         let installStatus = installHandlerIfNeeded()
         guard installStatus == noErr else { return installStatus }
         unregister(id: id)
 
         var ref: EventHotKeyRef?
         let hotKeyID = EventHotKeyID(signature: carbonHotKeySignature, id: id)
-        let status = RegisterEventHotKey(keyCode, modifiers, hotKeyID, GetApplicationEventTarget(), 0, &ref)
+        let options = exclusive ? OptionBits(kEventHotKeyExclusive) : 0
+        let status = RegisterEventHotKey(keyCode, modifiers, hotKeyID, GetApplicationEventTarget(), options, &ref)
         guard status == noErr, let ref else {
             return status == noErr ? OSStatus(eventHotKeyInvalidErr) : status
         }
