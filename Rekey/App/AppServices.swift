@@ -3,8 +3,7 @@ import Foundation
 /// Composition root: owns one instance of every service and hands them out as contract types.
 ///
 /// Modules depend only on `Contracts/`, never on each other; this is the one place that knows the
-/// concrete types. Stage 1 wires placeholders (`PlaceholderServices.swift`); as modules land, replace
-/// the corresponding line in `live()` with the real implementation.
+/// concrete types.
 @MainActor
 final class AppServices {
     let settings: any SettingsStoring
@@ -17,6 +16,10 @@ final class AppServices {
     let indicator: any IndicatorPresenting
     let resultWindow: any ResultPresenting
     let speech: any SpeechSpeaking
+    /// Used by the action flow's translator hotkey (`Flow/`).
+    let translationWindow: any TranslationWindowOpening
+    /// Error alerts of the action flow (`Flow/`).
+    let alerts: any AlertPresenting
 
     init(
         settings: any SettingsStoring,
@@ -28,7 +31,9 @@ final class AppServices {
         permissions: any PermissionsChecking,
         indicator: any IndicatorPresenting,
         resultWindow: any ResultPresenting,
-        speech: any SpeechSpeaking
+        speech: any SpeechSpeaking,
+        translationWindow: any TranslationWindowOpening,
+        alerts: any AlertPresenting
     ) {
         self.settings = settings
         self.secrets = secrets
@@ -40,21 +45,47 @@ final class AppServices {
         self.indicator = indicator
         self.resultWindow = resultWindow
         self.speech = speech
+        self.translationWindow = translationWindow
+        self.alerts = alerts
     }
 
     /// The services the app runs with.
     static func live() -> AppServices {
-        AppServices(
-            settings: InMemorySettingsStore(),           // stage 2 A: Core/Settings
-            secrets: InMemorySecretsStore(),             // stage 2 A: Core/Secrets
-            llm: UnavailableLLMClient(),                 // stage 2 B: Core/LLM
-            hotkeys: InactiveHotkeys(),                  // stage 2 C: System/Hotkeys
-            keystrokes: UnavailableKeystrokes(),         // stage 2 C: System/Keystrokes
-            clipboard: InMemoryClipboard(),              // stage 2 C: System/Clipboard
-            permissions: PlaceholderPermissions(),       // stage 2 C: System/Permissions
-            indicator: DisabledIndicator(),              // stage 2 D: UI/Indicator
-            resultWindow: PlaceholderResultWindow(),     // stage 2 D: UI/Result
-            speech: SilentSpeech()                       // stage 2 D: speech
+        let settings = SettingsStore()
+        let speech = SystemSpeech()
+        let resultWindow = ResultWindowController(speech: speech)
+        return AppServices(
+            settings: settings,
+            secrets: KeychainSecretsStore(),
+            llm: HTTPLLMClient(),
+            hotkeys: CarbonHotkeyManager(),
+            keystrokes: CGEventKeystrokeSender(),
+            clipboard: PasteboardClipboard(),
+            permissions: AccessibilityPermissions(),
+            indicator: IndicatorPanelController(isEnabled: { settings.settings.general.showIndicator }),
+            resultWindow: resultWindow,
+            speech: speech,
+            // TODO(Stage 4): the real translation window.
+            translationWindow: PlaceholderTranslationWindow(resultWindow: resultWindow),
+            alerts: ModalAlertPresenter()
+        )
+    }
+
+    /// The action flow wired to these services.
+    func makeActionRunner(hooks: ActionRunnerHooks) -> ActionRunner {
+        ActionRunner(
+            settings: settings,
+            secrets: secrets,
+            llm: llm,
+            hotkeys: hotkeys,
+            keystrokes: keystrokes,
+            clipboard: clipboard,
+            permissions: permissions,
+            indicator: indicator,
+            resultWindow: resultWindow,
+            translationWindow: translationWindow,
+            alerts: alerts,
+            hooks: hooks
         )
     }
 }

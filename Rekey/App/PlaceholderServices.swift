@@ -1,14 +1,13 @@
 import Foundation
 import os
 
-// Stand-ins so the app builds and runs before the stage 2 modules land. They have no side effects
-// outside the process (no files, Keychain, pasteboard, hotkeys or permission prompts), which also
-// makes them usable as fakes in unit tests. Delete each one once its real module is wired in
-// `AppServices.live()` and no test uses it.
+// Stand-ins for parts that don't exist yet, plus small in-memory services that unit tests use as fakes.
+// They have no side effects outside the process (no files, Keychain, pasteboard, hotkeys or permission
+// prompts). Delete each one once nothing uses it.
 
 private let log = Logger.rekey("placeholder")
 
-/// Keeps settings in memory only; `load()` starts from defaults.
+/// Keeps settings in memory only; `load()` starts from the given settings. Used by tests.
 @MainActor
 final class InMemorySettingsStore: SettingsStoring {
     private(set) var settings: AppSettings
@@ -38,7 +37,7 @@ final class InMemorySettingsStore: SettingsStoring {
     func importFromElectron() throws -> Bool { false }
 }
 
-/// Keeps API keys in memory only.
+/// Keeps API keys in memory only. Used by tests.
 @MainActor
 final class InMemorySecretsStore: SecretsStoring {
     private var keys: [ProviderID: String] = [:]
@@ -57,148 +56,25 @@ final class InMemorySecretsStore: SecretsStoring {
     func hint(for provider: ProviderID) -> KeyHint { KeyHint(key: keys[provider]) }
 }
 
-/// Fails every request.
-struct UnavailableLLMClient: LLMClient {
-    func complete(prompt: String, provider: ProviderID, model: String, apiKey: String) async throws(LLMError) -> String {
-        guard !apiKey.isEmpty else { throw .noAPIKey(provider) }
-        throw .network(provider: provider, message: "The LLM client is not implemented yet")
-    }
-
-    func listModels(provider: ProviderID, apiKey: String) async throws(LLMError) -> [String] {
-        guard !apiKey.isEmpty else { throw .noAPIKey(provider) }
-        throw .network(provider: provider, message: "The LLM client is not implemented yet")
-    }
-}
-
-/// Remembers bindings but registers nothing, so nothing ever fires.
+/// TODO(Stage 4): replace with the real translation window (spec 02 §6.3, spec 03).
+///
+/// Until then the translator hotkey shows the grabbed selection in the result window, so the grab can be
+/// checked by hand; with no selection (or from the menu) it only logs.
 @MainActor
-final class InactiveHotkeys: HotkeyRegistering {
-    var onHotkey: (@MainActor (String) -> Void)?
-    private(set) var failures: [HotkeyFailure] = []
-    private(set) var isSuspended = false
-    private(set) var bindings: [HotkeyBinding] = []
+final class PlaceholderTranslationWindow: TranslationWindowOpening {
+    private let resultWindow: any ResultPresenting
 
-    init() {}
-
-    func register(_ bindings: [HotkeyBinding]) -> [HotkeyFailure] {
-        self.bindings = bindings
-        log.debug("Hotkeys not implemented; \(bindings.count) binding(s) ignored")
-        return failures
+    init(resultWindow: any ResultPresenting) {
+        self.resultWindow = resultWindow
     }
 
-    func suspend() { isSuspended = true }
+    var isKeyWindow: Bool { false }
 
-    func resume() -> [HotkeyFailure] {
-        isSuspended = false
-        return failures
-    }
-
-    func enableEscape(_ handler: @escaping @MainActor () -> Void) -> Bool { false }
-
-    func disableEscape() {}
-
-    func unregisterAll() { bindings = [] }
-}
-
-/// Posts nothing.
-@MainActor
-final class UnavailableKeystrokes: KeystrokeSending {
-    init() {}
-
-    func send(_ command: EditCommand) async throws(KeystrokeError) {
-        throw .eventCreationFailed
-    }
-}
-
-/// A private pasteboard in memory; never touches `NSPasteboard.general`.
-@MainActor
-final class InMemoryClipboard: ClipboardManaging {
-    private static let plainText = "public.utf8-plain-text"
-    private(set) var changeCount = 0
-    private var items: [ClipboardSnapshot.Item] = []
-
-    init() {}
-
-    func snapshot() -> ClipboardSnapshot { ClipboardSnapshot(items: items, changeCount: changeCount) }
-
-    func restore(_ snapshot: ClipboardSnapshot) {
-        items = snapshot.items
-        changeCount += 1
-    }
-
-    func clear() -> Int {
-        items = []
-        changeCount += 1
-        return changeCount
-    }
-
-    func readText() -> String? {
-        let data = items.first?.entries.first { $0.type == Self.plainText }?.data
-        let text = data.flatMap { String(data: $0, encoding: .utf8) }
-        return text?.isEmpty == false ? text : nil
-    }
-
-    func writeText(_ text: String, transient: Bool) -> Int {
-        items = [ClipboardSnapshot.Item(entries: [ClipboardSnapshot.Entry(type: Self.plainText, data: Data(text.utf8))])]
-        changeCount += 1
-        return changeCount
-    }
-
-    func waitForChange(from baseline: Int, timeout: Duration) async -> Bool {
-        changeCount != baseline
-    }
-}
-
-/// Reports "not trusted" and never prompts or opens System Settings.
-@MainActor
-final class PlaceholderPermissions: PermissionsChecking {
-    init() {}
-
-    var isAccessibilityTrusted: Bool { false }
-
-    func requestAccessibility() -> Bool {
-        log.debug("Permissions not implemented; Accessibility prompt skipped")
-        return false
-    }
-
-    func openAccessibilitySettings() {}
-}
-
-/// Behaves like "Show progress next to the cursor" turned off.
-@MainActor
-final class DisabledIndicator: IndicatorPresenting {
-    init() {}
-
-    func show(_ state: IndicatorState, onClick: (@MainActor () -> Void)?) -> Bool { false }
-
-    func hide() {}
-}
-
-/// Logs instead of showing a window.
-@MainActor
-final class PlaceholderResultWindow: ResultPresenting {
-    init() {}
-
-    func show(title: String, text: String) {
-        log.debug("Result window not implemented; result of \(title, privacy: .public) dropped")
-    }
-
-    func close() {}
-}
-
-/// Never speaks.
-@MainActor
-final class SilentSpeech: SpeechSpeaking {
-    let speakingTag: SpeechTag? = nil
-    private let observers = ObserverList<SpeechTag?>()
-
-    init() {}
-
-    func speak(_ text: String, tag: SpeechTag) {}
-
-    func stop() {}
-
-    func observe(_ handler: @escaping @MainActor (SpeechTag?) -> Void) -> ObservationToken {
-        observers.add(handler)
+    func open(text: String?) {
+        guard let text else {
+            log.info("Translation window is not implemented yet (stage 4)")
+            return
+        }
+        resultWindow.show(title: "Translate", text: text)
     }
 }

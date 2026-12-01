@@ -15,6 +15,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         /// Enabled actions only, in order.
         var actions: [MenuAction]
         var translatorShortcut: MenuShortcut?
+        /// TODO(Stage 4): the Settings and translation windows don't exist yet; while false, "Edit Actions…",
+        /// "Translation Window" and "Settings…" are shown disabled.
+        var windowsAvailable: Bool = false
     }
 
     struct MenuAction {
@@ -37,6 +40,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         var openTranslation: @MainActor () -> Void
         var togglePause: @MainActor () -> Void
         var quit: @MainActor () -> Void
+        /// TODO(Stage 4): remove when Settings exists. Shows the temporary "Set API Key…" item when set.
+        var setAPIKey: (@MainActor () -> Void)? = nil
     }
 
     private let statusItem: NSStatusItem
@@ -79,7 +84,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let state = stateProvider()
-        for item in Self.items(for: state, target: self) {
+        for item in Self.items(for: state, target: self, showsSetAPIKey: handlers.setAPIKey != nil) {
             menu.addItem(item)
         }
     }
@@ -89,10 +94,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Item tags route clicks; action items carry their id in `representedObject`.
     private enum Tag: Int {
         case header = 1, action, editActions, translation, settings, pause, quit
+        case setAPIKey // TODO(Stage 4): remove when Settings exists
     }
 
     /// The menu items for `state`, top to bottom (titles verbatim from spec 02 §5.1).
-    static func items(for state: State, target: AnyObject) -> [NSMenuItem] {
+    static func items(for state: State, target: AnyObject, showsSetAPIKey: Bool = false) -> [NSMenuItem] {
         var items: [NSMenuItem] = []
 
         let status = state.paused ? "Paused"
@@ -119,12 +125,22 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             entry.representedObject = action.id
             items.append(entry)
         }
-        items.append(item("Edit Actions…", tag: .editActions, target: target))
+        let editActions = item("Edit Actions…", tag: .editActions, target: target)
+        editActions.isEnabled = state.windowsAvailable
+        items.append(editActions)
         items.append(.separator())
 
-        items.append(item("Translation Window", tag: .translation, target: target, shortcut: state.translatorShortcut))
-        items.append(item("Settings…", tag: .settings, target: target,
-                          shortcut: MenuShortcut(keyEquivalent: ",", modifiers: .command)))
+        let translation = item("Translation Window", tag: .translation, target: target, shortcut: state.translatorShortcut)
+        translation.isEnabled = state.windowsAvailable
+        items.append(translation)
+        let settings = item("Settings…", tag: .settings, target: target,
+                            shortcut: MenuShortcut(keyEquivalent: ",", modifiers: .command))
+        settings.isEnabled = state.windowsAvailable
+        items.append(settings)
+        if showsSetAPIKey {
+            // TODO(Stage 4): remove when Settings exists
+            items.append(item("Set API Key…", tag: .setAPIKey, target: target))
+        }
         items.append(.separator())
 
         let pause = item(state.paused ? "Resume Rekey" : "Pause Rekey", tag: .pause, target: target)
@@ -144,6 +160,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         case .translation: handlers.openTranslation()
         case .pause: handlers.togglePause()
         case .quit: handlers.quit()
+        case .setAPIKey: handlers.setAPIKey?()
         case nil: break
         }
     }

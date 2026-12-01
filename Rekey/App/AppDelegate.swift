@@ -7,7 +7,12 @@ import os
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let log = Logger.rekey("app")
     private var services: AppServices!
+    private var runner: ActionRunner!
     private var statusItem: StatusItemController?
+    /// The bindings last handed to the hotkey manager; settings changes re-register only when they differ.
+    private var registeredBindings: [HotkeyBinding]?
+    // TODO(Stage 4): remove when Settings exists
+    private var apiKeyDialog: TemporaryAPIKeyDialog?
     private var settingsObservation: ObservationToken?
     private var handOffObserver: NSObjectProtocol?
 
@@ -23,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         services = AppServices.live()
+        runner = services.makeActionRunner(hooks: ActionRunnerHooks(
+            playDoneSound: { NSSound(named: "Glass")?.play() },
+            openSettings: { [unowned self] tab in self.showSettings(tab) },
+            busyChanged: { [unowned self] busy in self.statusItem?.setBusy(busy) }
+        ))
         handOffObserver = SingleInstance.observeHandOffs { [weak self] in
             self?.showSettings(.general)
         }
@@ -32,7 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let needsOnboarding = !services.settings.settings.onboardingDone
 
         // 3. Outside onboarding, ask for Accessibility right away (onboarding asks on its own page).
-        if !needsOnboarding && !services.permissions.isAccessibilityTrusted {
+        // TODO(Stage 4): restore `!needsOnboarding &&` once the onboarding window exists; until then
+        // nothing else would ask.
+        if !services.permissions.isAccessibilityTrusted {
             services.permissions.requestAccessibility()
         }
 
@@ -42,7 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             runAction: { [unowned self] id in self.runAction(id) },
             openTranslation: { [unowned self] in self.openTranslation(grabSelection: false) },
             togglePause: { [unowned self] in self.togglePause() },
-            quit: { NSApp.terminate(nil) }
+            quit: { NSApp.terminate(nil) },
+            setAPIKey: { [unowned self] in self.showAPIKeyDialog() } // TODO(Stage 4): remove when Settings exists
         ))
 
         // 5. Global hotkeys; report failures once at startup.
@@ -57,7 +70,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showOnboarding()
         }
 
-        settingsObservation = services.settings.observe { [unowned self] _ in
+        // `settings-changed`: re-register the hotkeys when actions, the translator shortcut or the paused
+        // state changed (failures after startup are not alerted, spec 02 §2.2), refresh the icon/tooltip.
+        settingsObservation = services.settings.observe { [unowned self] settings in
+            if Self.hotkeyBindings(for: settings) != self.registeredBindings {
+                self.registerHotkeys()
+            }
             self.statusItem?.refresh()
         }
     }
@@ -90,7 +108,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Registers the enabled actions' shortcuts and the translator shortcut (none while paused).
     @discardableResult
     private func registerHotkeys() -> [HotkeyFailure] {
-        services.hotkeys.register(Self.hotkeyBindings(for: services.settings.settings))
+        let bindings = Self.hotkeyBindings(for: services.settings.settings)
+        registeredBindings = bindings
+        let failures = services.hotkeys.register(bindings)
+        for failure in failures {
+            log.error("Shortcut \(failure.shortcut, privacy: .public) for \(failure.name, privacy: .public) couldn't be registered")
+        }
+        return failures
     }
 
     /// `registerShortcuts()` semantics: nothing while paused; enabled actions with a shortcut, then the
@@ -136,10 +160,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             paused: settings.paused,
             hasAPIKey: services.secrets.hint(for: settings.general.provider).hasKey,
             activeModel: settings.general.activeModel,
-            // Shortcut display needs the accelerator parser (System/Hotkeys); wired in stage 3.
-            actions: settings.actions.filter(\.enabled).map { .init(id: $0.id, name: $0.name, shortcut: nil) },
-            translatorShortcut: nil
+            actions: settings.actions.filter(\.enabled).map {
+                .init(id: $0.id, name: $0.name, shortcut: Self.menuShortcut($0.shortcut))
+            },
+            translatorShortcut: Self.menuShortcut(settings.translator.shortcut),
+            windowsAvailable: false // TODO(Stage 4): Settings and translation windows
         )
+    }
+
+    /// The accelerator as a menu key equivalent (display only), or nil when empty or not showable.
+    private static func menuShortcut(_ accelerator: String) -> StatusItemController.MenuShortcut? {
+        guard let combo = KeyCombo(accelerator: accelerator), let key = combo.menuKeyEquivalent else { return nil }
+        return .init(keyEquivalent: key, modifiers: combo.modifiers.eventFlags)
     }
 
     private func togglePause() {
@@ -148,28 +180,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             log.error("Could not save the paused state: \(error.localizedDescription, privacy: .public)")
         }
-        registerHotkeys()
+        // The settings observer re-registers (an empty list while paused); make sure even if saving failed.
+        if Self.hotkeyBindings(for: services.settings.settings) != registeredBindings {
+            registerHotkeys()
+        }
         statusItem?.refresh()
     }
 
-    // MARK: Features of later stages (no-ops for now)
+    // MARK: Action flow
 
-    /// Stage 3: `ActionRunner` (spec 02 §3).
     private func runAction(_ id: UUID) {
-        log.debug("runAction(\(id.uuidString, privacy: .public)) is not implemented yet")
+        runner.run(id)
     }
 
-    /// Stage 4: translation window (spec 02 §6.3).
     private func openTranslation(grabSelection: Bool) {
-        log.debug("Translation window is not implemented yet")
+        runner.openTranslator(grabSelection: grabSelection)
     }
 
-    /// Stage 4: Settings window (spec 03 §3).
+    // MARK: Features of later stages
+
+    /// TODO(Stage 4): Settings window (spec 03 §3). Until then Settings › General (the menu header, the error
+    /// pill's "Settings" button, the alert's "Open Settings") opens the temporary API key dialog.
     private func showSettings(_ tab: SettingsTab) {
-        log.debug("Settings window (\(tab.rawValue, privacy: .public)) is not implemented yet")
+        guard tab == .general else {
+            log.info("Settings window (\(tab.rawValue, privacy: .public)) is not implemented yet")
+            return
+        }
+        showAPIKeyDialog()
     }
 
-    /// Stage 4: onboarding window (spec 02 §6.5).
+    // TODO(Stage 4): remove when Settings exists
+    private func showAPIKeyDialog() {
+        let dialog = apiKeyDialog ?? TemporaryAPIKeyDialog(settings: services.settings, secrets: services.secrets)
+        apiKeyDialog = dialog
+        dialog.run()
+        statusItem?.refresh()
+    }
+
+    /// TODO(Stage 4): onboarding window (spec 02 §6.5).
     private func showOnboarding() {
         log.debug("Onboarding is not implemented yet")
     }
