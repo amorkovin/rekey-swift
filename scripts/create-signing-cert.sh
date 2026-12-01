@@ -47,4 +47,6 @@ security add-trusted-cert -r trustRoot -p codeSign -k "$KEYCHAIN" "$TMP/cert.pem
 echo
 security find-identity -v -p codesigning | grep "\"$NAME\"" \
     && echo "Done: \"$NAME\" is ready for codesign." \
+    && echo "The first build shows \"codesign wants to access key ... in your keychain\":" \
+    && echo "enter your login password and click Always Allow (once; -T alone is not enough on current macOS)." \
     || { echo "The identity was imported but is not valid for code signing." >&2; exit 1; }
