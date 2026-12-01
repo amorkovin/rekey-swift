@@ -106,8 +106,10 @@ final class CarbonHotkeyManager: HotkeyRegistering {
                 continue
             }
             let id = allocateID()
-            // Exclusive, so a combo another process (e.g. the Electron Rekey) holds is reported as a failure
-            // instead of both apps reacting to it. Spec 02 §1.1, §2.2.
+            // Exclusive, so a process that registers the same combo AFTER us gets an error instead of both
+            // apps reacting. It does NOT detect a combo another process already holds non-exclusively
+            // (Electron's globalShortcut): verified 2026-12-01, RegisterEventHotKey returns noErr then.
+            // Spec 02 §1.1, §2.2.
             let status = system.register(keyCode: UInt32(combo.keyCode), modifiers: combo.carbonModifiers, id: id, exclusive: true)
             guard status == noErr else {
                 log.error("Couldn't register \(binding.accelerator, privacy: .public): \(Self.describe(status), privacy: .public)")

@@ -68,7 +68,7 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 - **The indicator must never take focus** (non-activating `NSPanel`, `canBecomeKey == false`), otherwise ⌘V lands in it.
 - **Check Accessibility before every action** — `CGEvent` posting fails silently without it, which would look like "no text selected".
 - **One action at a time;** the translation window's selection grab must not overlap with a running action. `Esc` is a global hotkey only while an action runs.
-- **Register action hotkeys with `kEventHotKeyExclusive`.** Without it macOS lets two processes hold the same combo (both fire, no error), so a conflict with the Electron Rekey or another app goes unreported. Esc stays non-exclusive.
+- **Register action hotkeys with `kEventHotKeyExclusive`.** It makes a process that registers the same combo *after* Rekey fail. It does not detect a combo another process already holds non-exclusively — e.g. the Electron Rekey's `globalShortcut` (verified: `RegisterEventHotKey` returns `noErr`, both apps then react). Esc stays non-exclusive.
 - **Suspend global hotkeys while the shortcut recorder listens**, otherwise the OS delivers them to Rekey instead of the recorder.
 - **Never log API keys or request headers.** Map provider errors to plain messages (spec 01) and log only those.
 - **An explicit Edit menu is required** even in an LSUIElement app, or ⌘C/⌘V/⌘A don't work in text fields.
