@@ -48,7 +48,7 @@ struct TranslationView: View {
                         .font(Tokens.Fonts.pane)
                         .foregroundStyle(Tokens.Palette.text3)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
+                        .padding(.top, 20) // the editor's 1.5 line height puts its text lower
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -103,7 +103,7 @@ struct TranslationView: View {
                 .buttonStyle(.plain)
                 Spacer()
             }
-            .frame(height: 30)
+            .frame(height: 34)
         } else {
             HStack(spacing: 12) {
                 LanguageSegmentedControl(

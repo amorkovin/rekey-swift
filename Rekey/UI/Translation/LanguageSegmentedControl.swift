@@ -17,7 +17,8 @@ struct LanguageSegmentedControl: View {
             }
             .padding(2)
             .background(RoundedRectangle(cornerRadius: 7).fill(Tokens.Palette.segmentBg))
-            .padding(2) // room for the selected segment's shadow
+            .padding(.vertical, 2) // room for the selected segment's shadow
+            .padding(.trailing, 2)
             .focusable()
             .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
                 guard press.modifiers.isDisjoint(with: [.command, .option]) else { return .ignored }
