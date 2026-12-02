@@ -88,4 +88,4 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 
 - Commit messages: `feat:`, `fix:`, `build:`, `docs:`, `chore:`, `test:` prefixes, English; logical commits.
 - Code, comments and docs in English; UI text in English (verbatim from spec 03).
-- Commit identity is set in the repo config. No remote yet — don't push anywhere without the user asking.
+- Commit identity is set in the repo config. Remote `origin` is the public repo https://github.com/amorkovin/rekey-swift (default branch `master`); push and publish releases only when the user asks. The Electron app's repo https://github.com/amorkovin/rekey links here and vice versa.
