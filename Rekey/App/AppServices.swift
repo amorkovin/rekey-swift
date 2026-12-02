@@ -22,6 +22,8 @@ final class AppServices {
     let alerts: any AlertPresenting
     /// The Settings window (`UI/Settings`).
     let settingsWindow: any SettingsWindowPresenting
+    /// The first-run wizard.
+    let onboarding: any OnboardingPresenting
 
     init(
         settings: any SettingsStoring,
@@ -36,7 +38,8 @@ final class AppServices {
         speech: any SpeechSpeaking,
         translationWindow: any TranslationWindowOpening,
         alerts: any AlertPresenting,
-        settingsWindow: any SettingsWindowPresenting
+        settingsWindow: any SettingsWindowPresenting,
+        onboarding: any OnboardingPresenting
     ) {
         self.settings = settings
         self.secrets = secrets
@@ -51,6 +54,7 @@ final class AppServices {
         self.translationWindow = translationWindow
         self.alerts = alerts
         self.settingsWindow = settingsWindow
+        self.onboarding = onboarding
     }
 
     /// The services the app runs with.
@@ -87,7 +91,8 @@ final class AppServices {
                 openSettings: openSettings
             ),
             alerts: ModalAlertPresenter(),
-            settingsWindow: settingsWindow
+            settingsWindow: settingsWindow,
+            onboarding: OnboardingWindowController(settings: settings, secrets: secrets, llm: llm, permissions: permissions)
         )
     }
 
