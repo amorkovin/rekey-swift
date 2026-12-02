@@ -158,8 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             actions: settings.actions.filter(\.enabled).map {
                 .init(id: $0.id, name: $0.name, shortcut: Self.menuShortcut($0.shortcut))
             },
-            translatorShortcut: Self.menuShortcut(settings.translator.shortcut),
-            windowsAvailable: false // TODO(Stage 4): Settings and translation windows
+            translatorShortcut: Self.menuShortcut(settings.translator.shortcut)
         )
     }
 

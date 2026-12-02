@@ -15,10 +15,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         /// Enabled actions only, in order.
         var actions: [MenuAction]
         var translatorShortcut: MenuShortcut?
-        /// TODO(Stage 4): the translation window doesn't exist yet; while false, "Translation Window" is shown disabled.
-        var windowsAvailable: Bool = false
-        /// "Settings…" and "Edit Actions…" are enabled (the Settings window exists).
-        var settingsAvailable: Bool = true
     }
 
     struct MenuAction {
@@ -124,16 +120,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             items.append(entry)
         }
         let editActions = item("Edit Actions…", tag: .editActions, target: target)
-        editActions.isEnabled = state.settingsAvailable
         items.append(editActions)
         items.append(.separator())
 
         let translation = item("Translation Window", tag: .translation, target: target, shortcut: state.translatorShortcut)
-        translation.isEnabled = state.windowsAvailable
         items.append(translation)
         let settings = item("Settings…", tag: .settings, target: target,
                             shortcut: MenuShortcut(keyEquivalent: ",", modifiers: .command))
-        settings.isEnabled = state.settingsAvailable
         items.append(settings)
         items.append(.separator())
 
