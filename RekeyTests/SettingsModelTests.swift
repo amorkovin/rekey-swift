@@ -91,6 +91,25 @@ struct GeneralSettingsModelTests {
         #expect(model.keyState == .notSet)
     }
 
+    @Test func aTypedModelIsSavedForItsProviderBeforeSwitching() {
+        let h = SettingsHarness()
+        let model = GeneralSettingsModel(services: h.services)
+        model.reload()
+        model.modelText = "gpt-typed" // typed, not committed yet
+        model.selectProvider(.anthropic)
+        #expect(h.store.settings.general.models["openai"] == "gpt-typed")
+        #expect(h.store.settings.general.models["anthropic"] == nil)
+        #expect(model.modelText == "claude-haiku-5-5")
+    }
+
+    @Test func anUntouchedModelIsNotWrittenWhenSwitching() {
+        let h = SettingsHarness()
+        let model = GeneralSettingsModel(services: h.services)
+        model.reload()
+        model.selectProvider(.anthropic)
+        #expect(h.store.settings.general.models["openai"] == nil)
+    }
+
     @Test func modelIsPerProviderAndEmptyMeansDefault() {
         let h = SettingsHarness()
         let model = GeneralSettingsModel(services: h.services)

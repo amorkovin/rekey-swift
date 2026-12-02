@@ -76,7 +76,10 @@ final class GeneralSettingsModel: ObservableObject {
     /// `settings:set-provider`: makes it the active provider and re-renders key, status, model and links.
     func selectProvider(_ newProvider: ProviderID) {
         guard newProvider != provider else { return }
-        commitKey() // a typed key belongs to the provider it was typed for (blur happens before the change)
+        // A typed key and a typed model belong to the provider they were typed for. In the Electron UI the
+        // blur happened before the change; the AppKit popup doesn't take focus, so commit them here.
+        commitKey()
+        commitPendingModel()
         services.update { $0.general.provider = newProvider }
         syncFromSettings(services.settings.settings) // switches the provider and starts its key check
     }
@@ -160,6 +163,12 @@ final class GeneralSettingsModel: ObservableObject {
             services.update { $0.general.setModel(value, for: provider) }
         }
         modelText = services.settings.settings.general.model(for: provider)
+    }
+
+    /// Commits the Model field when its text differs from the provider's model (an edit not yet committed by
+    /// Return or focus loss). An untouched field writes nothing, so a default model stays implicit.
+    func commitPendingModel() {
+        if modelText != currentModel { commitModel() }
     }
 
     var currentModel: String { services.settings.settings.general.model(for: provider) }
