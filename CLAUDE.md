@@ -78,6 +78,7 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 ## Workflow
 
 - Unlike Electron, the Swift app can be built and launched from Claude's shell, but global hotkeys and keystrokes into other apps need Accessibility for the built app and real user input — the user does that manual testing.
+- **Don't put windows on the user's screen.** The user works on this Mac while agents run: never launch the app or a scratch program that shows windows/alerts without asking first (a test harness's dialogs popped up in front of the user and they clicked them, which also spoiled the test). To check a SwiftUI/AppKit layout, render it off screen: an `NSHostingView` (or any `NSView`) with a frame, `layoutSubtreeIfNeeded()`, `bitmapImageRepForCachingDisplay` + `cacheDisplay` into a PNG in the scratchpad, no window.
 - After user-visible changes add an entry to `CHANGELOG.md` (once it exists).
 
 ## Conventions
