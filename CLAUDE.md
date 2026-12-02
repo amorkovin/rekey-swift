@@ -53,7 +53,7 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 
 | Folder | Contents |
 |---|---|
-| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2, hotkey (re-)registration), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `ModalAlertPresenter`, `PlaceholderServices` (in-memory settings/secrets used as test fakes) |
+| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2, hotkey (re-)registration), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `ModalAlertPresenter` |
 | `Contracts/` | shared value types (`AppSettings`, `Action`, `ProviderID`, `KeyCombo`, `LLMError`, `IndicatorState`, …) and one protocol per service |
 | `Core/Settings`, `Core/Secrets`, `Core/LLM` | `SettingsStoring`, `SecretsStoring`, `LLMClient` implementations |
 | `System/Hotkeys`, `System/Keystrokes`, `System/Clipboard`, `System/Permissions`, `System/Speech`, `System/LoginItem` | `HotkeyRegistering` (+ accelerator parser as a `KeyCombo` extension), `KeystrokeSending`, `ClipboardManaging`, `PermissionsChecking`, `SpeechSpeaking`, `LaunchAtLoginManaging` (`SMAppService.mainApp`) |

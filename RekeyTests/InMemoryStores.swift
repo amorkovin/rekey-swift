@@ -1,10 +1,9 @@
 import Foundation
 
-// Small in-memory services that unit tests use as fakes.
-// They have no side effects outside the process (no files, Keychain, pasteboard, hotkeys or permission
-// prompts). Delete each one once nothing uses it.
+// In-memory settings and secrets stores that the unit tests use as fakes. They have no side effects outside
+// the process (no files or Keychain).
 
-/// Keeps settings in memory only; `load()` starts from the given settings. Used by tests.
+/// Keeps settings in memory only; `load()` starts from the given settings.
 @MainActor
 final class InMemorySettingsStore: SettingsStoring {
     private(set) var settings: AppSettings
@@ -34,7 +33,7 @@ final class InMemorySettingsStore: SettingsStoring {
     func importFromElectron() throws -> Bool { false }
 }
 
-/// Keeps API keys in memory only. Used by tests.
+/// Keeps API keys in memory only.
 @MainActor
 final class InMemorySecretsStore: SecretsStoring {
     private var keys: [ProviderID: String] = [:]
