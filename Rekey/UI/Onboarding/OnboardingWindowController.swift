@@ -9,6 +9,7 @@ final class OnboardingWindowController: NSObject, OnboardingPresenting, NSWindow
     private let llm: any LLMClient
     private let permissions: any PermissionsChecking
     private var window: NSWindow?
+    private var model: OnboardingViewModel?
     private var finished = false
 
     init(
@@ -44,6 +45,7 @@ final class OnboardingWindowController: NSObject, OnboardingPresenting, NSWindow
                 self?.window?.close()
             }
         )
+        self.model = model
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: OnboardingView.size),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -64,16 +66,13 @@ final class OnboardingWindowController: NSObject, OnboardingPresenting, NSWindow
         return window
     }
 
-    /// Closing early: the wizard counts as done when the active provider already has a key; otherwise it
-    /// comes back on the next launch. The window is rebuilt on the next `show()`.
+    /// Closing early: the wizard counts as done when the active provider has a key, also when a key check
+    /// still running saves one (`OnboardingViewModel.windowClosedEarly`); otherwise it comes back on the next
+    /// launch. The window is rebuilt on the next `show()`.
     func windowWillClose(_ notification: Notification) {
-        if !finished {
-            let provider = settings.settings.general.provider
-            if secrets.hint(for: provider).hasKey {
-                try? settings.update { $0.onboardingDone = true }
-            }
-        }
+        if !finished { model?.windowClosedEarly() }
         window?.delegate = nil
         window = nil
+        model = nil
     }
 }

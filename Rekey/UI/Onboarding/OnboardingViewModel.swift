@@ -179,6 +179,23 @@ final class OnboardingViewModel {
         newKey = ""
         status = .keySaved
         step = 3
+        // The window was closed while this check ran: the key is saved now, so the wizard is done (the same
+        // rule as closing with a saved key).
+        if isClosed { markDone() }
+    }
+
+    // MARK: Closing
+
+    /// The window was closed before the wizard finished.
+    @ObservationIgnored private var isClosed = false
+
+    /// Closing early counts as done when the active provider already has a key; otherwise the wizard comes back
+    /// on the next launch. A key check in flight decides when it ends: a saved key marks the wizard done, a
+    /// rejected one doesn't.
+    func windowClosedEarly() {
+        isClosed = true
+        guard !isChecking else { return }
+        if secrets.hint(for: settings.settings.general.provider).hasKey { markDone() }
     }
 
     // MARK: Step 3
@@ -204,11 +221,15 @@ final class OnboardingViewModel {
 
     /// Never blocked by the permission.
     func finish() {
+        markDone()
+        onFinish()
+    }
+
+    private func markDone() {
         do {
             try settings.update { $0.onboardingDone = true }
         } catch {
             log.error("Could not save onboardingDone: \(String(describing: error), privacy: .public)")
         }
-        onFinish()
     }
 }
