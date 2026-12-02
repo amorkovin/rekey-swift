@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        services = AppServices.live()
+        services = AppServices.live(openSettings: { [unowned self] tab in self.showSettings(tab) })
         runner = services.makeActionRunner(hooks: ActionRunnerHooks(
             playDoneSound: { NSSound(named: "Glass")?.play() },
             openSettings: { [unowned self] tab in self.showSettings(tab) },

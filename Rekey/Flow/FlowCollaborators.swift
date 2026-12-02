@@ -13,9 +13,6 @@ protocol AlertPresenting: AnyObject {
 }
 
 /// The translation window as seen by the translator hotkey. Spec 02 §6.3.
-///
-/// TODO(Stage 4): implemented by the real translation window; until then a placeholder in
-/// `App/PlaceholderServices.swift` shows the grabbed text in the result window.
 @MainActor
 protocol TranslationWindowOpening: AnyObject {
     /// The window exists and is key: the hotkey then does nothing ("it just keeps it there",
