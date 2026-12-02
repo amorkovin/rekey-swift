@@ -125,7 +125,7 @@ One window, three tabs. Changes are saved as you make them, so there is no Save 
   <img src="docs/screenshots/settings-translator.png" alt="Settings, Translator tab: shortcuts, languages and the translation prompt" width="400">
 </p>
 
-The API key field shows the saved key as bullets plus its last four characters. Paste a new key over it to replace it, or clear the field to remove the key.
+The API key field shows the saved key as bullets plus its last four characters. Select it (`⌘A`) and paste or type a new key to replace it. Leaving it untouched, or empty, keeps the saved key.
 
 ## Privacy
 

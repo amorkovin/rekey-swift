@@ -15,8 +15,8 @@ Rekey is rewritten as a native macOS app (Swift 6, AppKit + SwiftUI, macOS 14+, 
 - **Single instance.** Starting Rekey a second time opens Settings in the running one instead of fighting it for the shortcuts.
 - **The clipboard keeps its rich content.** After a replace the whole previous clipboard comes back: rich text, images and file references, not only plain text.
 - **One action at a time.** The translation window's grab of the selection can no longer overlap with a running action and mix up the clipboard.
-- **Shortcuts report registration failures.** A shortcut that macOS or another Rekey already holds shows a warning next to the field. Action shortcuts are registered exclusively.
-- **An editable API key field.** A saved key shows as bullets plus its last four characters. Paste over it to replace the key, or clear it to remove the key.
+- **Shortcuts report registration failures.** A shortcut that macOS or another app holds exclusively shows a warning next to the field, and action shortcuts are registered exclusively so apps started later can't take them. A shortcut another app registered non-exclusively (the Electron Rekey does) is not detected.
+- **An editable API key field.** A saved key shows as bullets plus its last four characters. Select it and paste or type to replace the key; leaving it untouched (or empty) keeps the saved key.
 - **Reading aloud only stops its own speech.** Stopping no longer kills other programs' speech (the Electron app used `killall say`).
 - **Release packaging.** `scripts/package.sh` builds a signed Release app and writes a zip and a dmg.
 - Unit tests for the settings, providers, accelerator parser, clipboard, action flow and the windows' logic, and opt-in off-screen renders of the windows for the README screenshots.
