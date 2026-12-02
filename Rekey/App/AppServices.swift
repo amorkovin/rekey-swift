@@ -50,23 +50,28 @@ final class AppServices {
     }
 
     /// The services the app runs with.
-    static func live() -> AppServices {
+    static func live(openSettings: @escaping @MainActor (SettingsTab) -> Void = { _ in }) -> AppServices {
         let settings = SettingsStore()
         let speech = SystemSpeech()
+        let secrets = KeychainSecretsStore()
+        let llm = HTTPLLMClient()
+        let clipboard = PasteboardClipboard()
         let resultWindow = ResultWindowController(speech: speech)
         return AppServices(
             settings: settings,
-            secrets: KeychainSecretsStore(),
-            llm: HTTPLLMClient(),
+            secrets: secrets,
+            llm: llm,
             hotkeys: CarbonHotkeyManager(),
             keystrokes: CGEventKeystrokeSender(),
-            clipboard: PasteboardClipboard(),
+            clipboard: clipboard,
             permissions: AccessibilityPermissions(),
             indicator: IndicatorPanelController(isEnabled: { settings.settings.general.showIndicator }),
             resultWindow: resultWindow,
             speech: speech,
-            // TODO(Stage 4): the real translation window.
-            translationWindow: PlaceholderTranslationWindow(resultWindow: resultWindow),
+            translationWindow: TranslationWindowController(
+                llm: llm, settings: settings, secrets: secrets, speech: speech, clipboard: clipboard,
+                openSettings: openSettings
+            ),
             alerts: ModalAlertPresenter()
         )
     }
