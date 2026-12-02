@@ -178,6 +178,7 @@ Project notes are in [CLAUDE.md](CLAUDE.md), the specs in `docs/spec/`, the migr
 | Shortcut does nothing, no pill | Rekey is paused, the action is turned off, or another app owns the shortcut. |
 | "couldn't be registered" under a shortcut | Another app has taken it. Pick a different one. |
 | Shortcuts work twice or erratically | The Electron Rekey is running too. It registers the same shortcuts, and macOS does not report that conflict. Quit it. |
+| macOS asks for your login password so that Rekey can use a key in the Keychain | Expected once after each update or rebuild: the signature has no Apple Team ID, so the Keychain ties the key to that exact build. Enter the password and click **Always Allow**. |
 | "Add your … API key" | No key for the provider selected in **Settings → General**. Keys are per provider. |
 | API key rejected | The key is wrong or revoked. Enter a new one in **Settings → General**. |
 | Out of credit or quota errors | The provider account has no balance. Top it up in the provider's console. |

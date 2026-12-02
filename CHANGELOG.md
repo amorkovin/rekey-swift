@@ -24,7 +24,7 @@ Rekey is rewritten as a native macOS app (Swift 6, AppKit + SwiftUI, macOS 14+, 
 #### Changed
 
 - **No Automation permission.** Keystrokes are posted natively, so the "control System Events" prompt, the `-1743` and `(1002)` errors and the `osascript` start-up delay (50-200 ms per keystroke) are gone. Accessibility is the only permission.
-- **Stable signing.** Builds are signed with one self-signed identity, so Accessibility and Keychain access survive updates. The "remove Rekey from Accessibility and add it again after every build" step is no longer needed. (The app is still not notarized: run `xattr -cr /Applications/Rekey.app` once after installing.)
+- **Stable signing.** Builds are signed with one self-signed identity, so Accessibility survives updates. The Keychain still asks for your login password once after each update, the first time Rekey needs a key (click **Always Allow**); it never asks from the menu-bar menu. The "remove Rekey from Accessibility and add it again after every build" step is no longer needed. (The app is still not notarized: run `xattr -cr /Applications/Rekey.app` once after installing.)
 - **API keys are stored in the Keychain by Rekey itself**, one item per provider, instead of in an encrypted blob in the settings file.
 - **Settings are stored in `~/Library/Application Support/Rekey/settings.json`.** The Electron settings are imported once on first launch (actions with their ids, shortcuts, prompts, languages, provider and models) and the Electron config is never modified.
 - The Swift build uses the bundle id `com.andreymorkovin.rekey.swift` during development, so it can be installed next to the Electron app.

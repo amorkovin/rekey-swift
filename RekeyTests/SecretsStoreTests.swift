@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 
 /// Uses a unique test service name and removes its items afterwards; never touches Rekey's real items.
@@ -45,6 +46,32 @@ struct SecretsStoreTests {
         try store.setAPIKey("   ", for: .openai)
         #expect(try store.apiKey(for: .openai) == nil)
         try store.deleteAPIKey(for: .openai)
+    }
+
+    /// A fresh store has nothing cached, so its hint comes from the item's attributes, not the key data.
+    @Test func hintComesFromAttributesWithoutReadingTheKey() throws {
+        let service = "com.andreymorkovin.rekey.tests.\(UUID().uuidString)"
+        let writer = KeychainSecretsStore(service: service); defer { cleanup(writer) }
+        try writer.setAPIKey("sk-test-abcd3LoA", for: .openai)
+        let reader = KeychainSecretsStore(service: service)
+        #expect(reader.hint(for: .openai) == KeyHint(hasKey: true, last4: "3LoA"))
+        #expect(reader.hint(for: .google) == .none)
+    }
+
+    /// Items saved before the last four were kept as an attribute: a key without them, until it is read.
+    @Test func legacyItemHintsWithoutLastFour() throws {
+        let service = "com.andreymorkovin.rekey.tests.\(UUID().uuidString)"
+        let store = KeychainSecretsStore(service: service); defer { cleanup(store) }
+        let item: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: "apiKey.openai",
+            kSecValueData as String: Data("sk-legacy-WXYZ".utf8),
+        ]
+        #expect(SecItemAdd(item as CFDictionary, nil) == errSecSuccess)
+        #expect(store.hint(for: .openai) == KeyHint(hasKey: true, last4: ""))
+        #expect(try store.apiKey(for: .openai) == "sk-legacy-WXYZ")
+        #expect(store.hint(for: .openai) == KeyHint(hasKey: true, last4: "WXYZ"))
     }
 
     @Test func differentServicesDoNotShareItems() throws {
