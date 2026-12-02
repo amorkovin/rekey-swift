@@ -6,8 +6,9 @@ import SwiftUI
 ///
 /// - No key saved: an empty secure field with the provider's placeholder (`sk-proj-…`).
 /// - Key saved: plain text `••••••••••••` + last four characters (`SavedKeyMask`). Untouched, it keeps
-///   the saved key (`newKey` stays ""). The first edit swaps to the secure field holding only what was
-///   typed or pasted (⌘A + paste replaces the key; deleting any part clears the field).
+///   the saved key (`newKey` stays ""). The first edit swaps to the secure field holding only what that edit
+///   typed or pasted, wherever the caret or selection was (⌘A + paste replaces the key; deleting any part
+///   clears the field). See `SavedKeyMaskField`.
 /// - The placeholder is drawn by an own label that hides as soon as there is text: the native
 ///   `NSSecureTextField.placeholderString` stayed drawn under the bullets while typing on macOS 27.
 /// - The stored key is never read back: the field only knows `hint`.
@@ -64,20 +65,40 @@ enum SavedKeyMask {
 
     static func mask(last4: String) -> String { bullets + last4 }
 
-    /// What the user typed or pasted, given the mask field's text after their first edit of `mask`.
-    /// Deleting any part of the mask clears the key; typing after (or before) the whole mask keeps only the
-    /// typed part; replacing a selection keeps the text without the mask's bullets (keys never contain "•").
-    static func typedText(afterEditing text: String, mask: String) -> String {
-        if text.count < mask.count, isDeletion(of: mask, giving: text) { return "" }
-        if text.hasPrefix(mask) { return String(text.dropFirst(mask.count)) }
-        if text.hasSuffix(mask) { return String(text.dropLast(mask.count)) }
-        return text.replacingOccurrences(of: "•", with: "")
+    /// The new key after the user's first edit of the mask: the edit's replacement string (what was typed or
+    /// pasted, wherever the caret or selection was), "" for a deletion. Nothing of the mask is kept, so the
+    /// old last four characters can't leak into the new key. Nil (no edit was recorded) also gives "".
+    static func newKey(replacement: String?) -> String {
+        replacement ?? ""
+    }
+}
+
+/// The mask's text field. It records the replacement string of each user edit from its field editor:
+/// `NSTextField` is the field editor's delegate, and every user edit (typing, `paste:`, drag and drop,
+/// Backspace/Delete, undo) asks `textView(_:shouldChangeTextIn:replacementString:)` before changing the
+/// text; `controlTextDidChange` follows. Diffing the text before and after can't tell where a paste went.
+final class SavedKeyMaskField: NSTextField {
+    /// The replacement string of the last user edit; nil until the user edits.
+    private(set) var lastReplacement: String?
+
+    /// Returns the last edit's replacement and forgets it.
+    func takeLastReplacement() -> String? {
+        defer { lastReplacement = nil }
+        return lastReplacement
     }
 
-    /// Whether `text` is `mask` with one contiguous range removed.
-    private static func isDeletion(of mask: String, giving text: String) -> Bool {
-        let prefix = zip(mask, text).prefix { $0 == $1 }.count
-        return mask.hasSuffix(text.dropFirst(prefix))
+    private typealias ShouldChange = @convention(c) (AnyObject, Selector, NSTextView, NSRange, NSString?) -> Bool
+
+    /// `NSTextField` implements this privately (it is not in the SDK headers), so it is not a Swift `override`;
+    /// the superclass implementation still runs when it exists.
+    @objc(textView:shouldChangeTextInRange:replacementString:)
+    func fieldEditor(_ textView: NSTextView, shouldChangeTextIn range: NSRange, replacementString: String?) -> Bool {
+        if let replacementString { lastReplacement = replacementString } // nil: attributes only
+        let selector = #selector(fieldEditor(_:shouldChangeTextIn:replacementString:))
+        guard NSTextField.instancesRespond(to: selector),
+              let implementation = class_getMethodImplementation(NSTextField.self, selector) else { return true }
+        let superShouldChange = unsafeBitCast(implementation, to: ShouldChange.self)
+        return superShouldChange(self, selector, textView, range, replacementString as NSString?)
     }
 }
 
@@ -96,9 +117,7 @@ private struct APIKeyFieldRepresentable: NSViewRepresentable {
     func makeNSView(context: Context) -> APIKeyFieldView {
         let view = APIKeyFieldView()
         let coordinator = context.coordinator
-        coordinator.view = view
-        view.maskField.delegate = coordinator
-        view.secureField.delegate = coordinator
+        coordinator.attach(to: view)
         coordinator.onTypedChange = { [weak coordinator] typed in coordinator?.binding?.wrappedValue = typed }
         coordinator.update(from: self)
         coordinator.reset(hint: hint)
@@ -114,8 +133,9 @@ private struct APIKeyFieldRepresentable: NSViewRepresentable {
     }
 }
 
+/// Not private so tests can drive the field in an off-screen window.
 @MainActor
-private final class APIKeyFieldCoordinator: NSObject, NSTextFieldDelegate {
+final class APIKeyFieldCoordinator: NSObject, NSTextFieldDelegate {
     weak var view: APIKeyFieldView?
     var binding: Binding<String>?
     var onTypedChange: (String) -> Void = { _ in }
@@ -127,7 +147,13 @@ private final class APIKeyFieldCoordinator: NSObject, NSTextFieldDelegate {
     /// Delegate callbacks caused by our own field swaps and resets are not user actions.
     private var suppressCallbacks = false
 
-    func update(from config: APIKeyFieldRepresentable) {
+    func attach(to view: APIKeyFieldView) {
+        self.view = view
+        view.maskField.delegate = self
+        view.secureField.delegate = self
+    }
+
+    fileprivate func update(from config: APIKeyFieldRepresentable) {
         binding = config.$newKey
         onSubmit = config.onSubmit
         onEndEditing = config.onEndEditing
@@ -155,6 +181,7 @@ private final class APIKeyFieldCoordinator: NSObject, NSTextFieldDelegate {
         defer { suppressCallbacks = false }
         if view.secureField.currentEditor() != nil { view.secureField.abortEditing() }
         if view.maskField.currentEditor() != nil { view.maskField.abortEditing() }
+        _ = view.maskField.takeLastReplacement()
         view.secureField.stringValue = ""
         mask = hint.hasKey ? SavedKeyMask.mask(last4: hint.last4) : ""
         view.maskField.stringValue = mask
@@ -180,9 +207,9 @@ private final class APIKeyFieldCoordinator: NSObject, NSTextFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
         guard let view, !suppressCallbacks else { return }
         if (notification.object as? NSTextField) === view.maskField {
-            // The user edited the mask: the saved key is being replaced. Move what they typed into the secure field.
-            let edited = view.maskField.currentEditor()?.string ?? view.maskField.stringValue
-            let typed = SavedKeyMask.typedText(afterEditing: edited, mask: mask)
+            // The user edited the mask: the saved key is being replaced. Move what they typed or pasted into the
+            // secure field.
+            let typed = SavedKeyMask.newKey(replacement: view.maskField.takeLastReplacement())
             suppressCallbacks = true
             view.showMask(false)
             view.secureField.stringValue = typed
@@ -209,8 +236,8 @@ private final class APIKeyFieldCoordinator: NSObject, NSTextFieldDelegate {
 }
 
 /// Mask field + secure field (one visible at a time) + own placeholder label.
-private final class APIKeyFieldView: NSView {
-    let maskField = NSTextField()
+final class APIKeyFieldView: NSView {
+    let maskField = SavedKeyMaskField()
     let secureField = NSSecureTextField()
     let placeholderLabel = PassThroughLabel(labelWithString: "")
 
@@ -269,6 +296,6 @@ private final class APIKeyFieldView: NSView {
 }
 
 /// A label that lets clicks through to the field under it.
-private final class PassThroughLabel: NSTextField {
+final class PassThroughLabel: NSTextField {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

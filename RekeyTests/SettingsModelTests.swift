@@ -1,7 +1,31 @@
-import Foundation
+import AppKit
 import Testing
 
 // The Settings window's view models against in-memory services. Spec 03 §3.
+
+@MainActor
+struct SettingsWindowControllerTests {
+    @Test func closingTheWindowSavesATypedKeyAndModel() async throws {
+        let h = SettingsHarness()
+        let controller = SettingsWindowController(services: h.services) // the window is never created
+        controller.general.reload()
+        controller.general.newKey = "sk-typed-1234"
+        controller.general.modelText = "gpt-typed"
+        controller.windowWillClose(Notification(name: NSWindow.willCloseNotification))
+        #expect(try h.secrets.apiKey(for: .openai) == "sk-typed-1234")
+        #expect(h.store.settings.general.models["openai"] == "gpt-typed")
+        await controller.general.waitForKeyCheck()
+    }
+
+    @Test func closingWithoutEditsWritesNothing() {
+        let h = SettingsHarness()
+        let controller = SettingsWindowController(services: h.services)
+        controller.general.reload()
+        controller.windowWillClose(Notification(name: NSWindow.willCloseNotification))
+        #expect(h.store.settings.general.models.isEmpty)
+        #expect(!h.secrets.hint(for: .openai).hasKey)
+    }
+}
 
 @MainActor
 struct GeneralSettingsModelTests {
@@ -89,6 +113,25 @@ struct GeneralSettingsModelTests {
         #expect(try h.secrets.apiKey(for: .deepseek) == nil)
         #expect(model.newKey == "")
         #expect(model.keyState == .notSet)
+    }
+
+    @Test func aTypedModelIsSavedForItsProviderBeforeSwitching() {
+        let h = SettingsHarness()
+        let model = GeneralSettingsModel(services: h.services)
+        model.reload()
+        model.modelText = "gpt-typed" // typed, not committed yet
+        model.selectProvider(.anthropic)
+        #expect(h.store.settings.general.models["openai"] == "gpt-typed")
+        #expect(h.store.settings.general.models["anthropic"] == nil)
+        #expect(model.modelText == "claude-haiku-5-5")
+    }
+
+    @Test func anUntouchedModelIsNotWrittenWhenSwitching() {
+        let h = SettingsHarness()
+        let model = GeneralSettingsModel(services: h.services)
+        model.reload()
+        model.selectProvider(.anthropic)
+        #expect(h.store.settings.general.models["openai"] == nil)
     }
 
     @Test func modelIsPerProviderAndEmptyMeansDefault() {

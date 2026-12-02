@@ -53,11 +53,11 @@ One app target `Rekey` (sources in `Rekey/`) and one unit-test target `RekeyTest
 
 | Folder | Contents |
 |---|---|
-| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2, hotkey (re-)registration), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `ModalAlertPresenter`, `PlaceholderServices` (in-memory settings/secrets used as test fakes) |
+| `App/` | `main.swift`, `AppDelegate` (lifecycle, startup order of spec 02 §1.2, hotkey (re-)registration), `MainMenu` (app + Edit + Window menus), `SingleInstance`, `AppServices` (composition root), `ModalAlertPresenter` |
 | `Contracts/` | shared value types (`AppSettings`, `Action`, `ProviderID`, `KeyCombo`, `LLMError`, `IndicatorState`, …) and one protocol per service |
 | `Core/Settings`, `Core/Secrets`, `Core/LLM` | `SettingsStoring`, `SecretsStoring`, `LLMClient` implementations |
 | `System/Hotkeys`, `System/Keystrokes`, `System/Clipboard`, `System/Permissions`, `System/Speech`, `System/LoginItem` | `HotkeyRegistering` (+ accelerator parser as a `KeyCombo` extension), `KeystrokeSending`, `ClipboardManaging`, `PermissionsChecking`, `SpeechSpeaking`, `LaunchAtLoginManaging` (`SMAppService.mainApp`) |
-| `Flow/` | `ActionRunner` (spec 02 §3: action flow + translator grab), `ActionError` (indicator text/button/alert), `FlowCollaborators` (`AlertPresenting`, `TranslationWindowOpening`, `ActionRunnerHooks` with the injectable sleep) |
+| `Flow/` | `ActionRunner` (spec 02 §3: action flow + translator grab), `ActionError` (indicator text/button/alert), `FlowCollaborators` (`AlertPresenting`, implemented only in `App/`; `ActionRunnerHooks` with the injectable sleep) |
 | `UI/StatusItem`, `UI/Indicator`, `UI/Result`, `UI/Translation`, `UI/Onboarding`, `UI/Settings` | menu-bar item, `IndicatorPresenting`, `ResultPresenting`, `TranslationWindowOpening`, `OnboardingPresenting`, `SettingsWindowPresenting`; `UI/Shared` has the design tokens and `APIKeyField` (used by Settings and Onboarding) |
 | `Resources/` | `Assets.xcassets` (AppIcon, `StatusIcon`/`StatusIconBusy` template images), `Rekey.entitlements` (empty: no sandbox, no apple-events) |
 

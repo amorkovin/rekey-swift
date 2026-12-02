@@ -70,6 +70,11 @@ final class SettingsWindowController: NSObject, SettingsWindowPresenting, NSWind
 
     /// `beforeunload`: save pending edits; stop recorders so global shortcuts are back.
     func windowWillClose(_ notification: Notification) {
+        // Closing doesn't end editing by itself: end it so the fields hand over their text, then commit the key
+        // and model explicitly (their end-of-editing callbacks are not guaranteed while the window goes away).
+        (notification.object as? NSWindow ?? window)?.makeFirstResponder(nil)
+        general.commitKey()
+        general.commitPendingModel()
         actions.flush()
         translator.flush()
         hotkeyStatus.cancelAllRecordings()

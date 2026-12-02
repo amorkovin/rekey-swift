@@ -125,6 +125,8 @@ Do NOT share `config.json` writes with the Electron app long-term (the Electron 
    - Never delete or rewrite the old file.
 3. Offer "Import settings from Rekey (Electron)" as a menu item for re-run. Keys: see section 2.
 
+**Swift port (2026-12-02):** the import always sets `onboardingDone = false`, ignoring the Electron flag and its key blobs. API keys are not imported (the user re-enters them, see `CLAUDE.md`), so after an import the active provider has no key; copying the flag would skip the wizard and leave Rekey without a key and without Accessibility for the new app. The wizard therefore shows once on the first Swift launch, where the user enters the key and grants Accessibility (`Core/Settings/ElectronConfigImporter.swift`).
+
 ---------------------------------------------------------------------
 
 ## 2. API key storage

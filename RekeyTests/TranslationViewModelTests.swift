@@ -379,16 +379,28 @@ struct TranslationViewModelTests {
 
     // MARK: Detection
 
-    @Test func detectionSendsTheFirst400CharactersAndKeepsAtMost30() async {
+    @Test func detectionSendsTheFirst400CharactersAndCleansTheAnswer() async {
         let rig = Rig(llm: FakeLLM { prompt in
-            prompt.hasPrefix("Name the language")
-                ? .success("  " + String(repeating: "x", count: 50) + "\n")
-                : .success("done")
+            prompt.hasPrefix("Name the language") ? .success("  «English.»\n") : .success("done")
         })
         await rig.translate(String(repeating: "a", count: 500))
         let detect = rig.llm.calls.first { $0.prompt.hasPrefix("Name the language") }
         #expect(detect?.prompt.hasSuffix("Text: " + String(repeating: "a", count: 400)) == true)
-        #expect(rig.model.detectedLanguage == String(repeating: "x", count: 30))
+        #expect(rig.model.detectedLanguage == "English")
+    }
+
+    /// Spec 01 §1.6: trim, remove `. ! " ' « »`, first line, "" when longer than 30.
+    @Test func detectedLanguageCleanup() {
+        #expect(TranslationViewModel.cleanDetectedLanguage("English.") == "English")
+        #expect(TranslationViewModel.cleanDetectedLanguage("  Brazilian Portuguese!\n") == "Brazilian Portuguese")
+        #expect(TranslationViewModel.cleanDetectedLanguage("Ukrainian\nThe text is in Ukrainian.") == "Ukrainian")
+        #expect(TranslationViewModel.cleanDetectedLanguage("\"German\"") == "German")
+        #expect(TranslationViewModel.cleanDetectedLanguage("'French'") == "French")
+        #expect(TranslationViewModel.cleanDetectedLanguage("«Русский»") == "Русский")
+        #expect(TranslationViewModel.cleanDetectedLanguage(String(repeating: "x", count: 30)) == String(repeating: "x", count: 30))
+        #expect(TranslationViewModel.cleanDetectedLanguage(String(repeating: "x", count: 31)) == "")
+        #expect(TranslationViewModel.cleanDetectedLanguage("The language of this text is English.") == "")
+        #expect(TranslationViewModel.cleanDetectedLanguage("") == "")
     }
 
     @Test func detectionIsNotRepeatedForTheSameText() async {

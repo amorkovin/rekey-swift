@@ -45,13 +45,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // 4. Menu-bar item.
-        statusItem = StatusItemController(stateProvider: { [unowned self] in self.statusMenuState() }, handlers: .init(
-            openSettings: { [unowned self] tab in self.showSettings(tab) },
-            runAction: { [unowned self] id in self.runAction(id) },
-            openTranslation: { [unowned self] in self.openTranslation(grabSelection: false) },
-            togglePause: { [unowned self] in self.togglePause() },
-            quit: { NSApp.terminate(nil) }
-        ))
+        statusItem = StatusItemController(
+            stateProvider: { [unowned self] in self.statusMenuState() },
+            isPaused: { [unowned self] in self.services.settings.settings.paused },
+            handlers: .init(
+                openSettings: { [unowned self] tab in self.showSettings(tab) },
+                runAction: { [unowned self] id in self.runAction(id) },
+                openTranslation: { [unowned self] in self.openTranslation(grabSelection: false) },
+                togglePause: { [unowned self] in self.togglePause() },
+                quit: { NSApp.terminate(nil) }
+            )
+        )
 
         // 5. Global hotkeys; report failures once at startup.
         services.hotkeys.onHotkey = { [unowned self] id in self.hotkeyPressed(id) }

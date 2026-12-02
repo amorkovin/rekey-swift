@@ -58,6 +58,7 @@ struct GeneralTab: View {
                         text: $model.modelText,
                         placeholder: model.provider.defaultModel,
                         suggestions: model.modelSuggestions,
+                        owner: model.provider,
                         onCommit: { model.commitModel($0) }
                     )
                     .frame(width: 220)

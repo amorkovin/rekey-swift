@@ -184,6 +184,50 @@ struct OnboardingViewModelTests {
         #expect(h.finishCount == 1)
     }
 
+    // MARK: Closing early
+
+    @Test func closingWithASavedKeyIsDoneWithoutOneItIsNot() throws {
+        let without = Harness()
+        without.model.windowClosedEarly()
+        #expect(!without.settings.settings.onboardingDone)
+
+        let with = Harness()
+        try with.secrets.setAPIKey("sk-saved-1234", for: .openai)
+        with.model.windowClosedEarly()
+        #expect(with.settings.settings.onboardingDone)
+        #expect(with.finishCount == 0)
+    }
+
+    @Test func closingDuringTheKeyCheckIsDoneOnceTheKeyIsSaved() async throws {
+        let h = Harness()
+        let release = h.llm.holdChecks()
+        await h.model.advance()
+        h.model.newKey = "sk-good"
+        let check = Task { await h.model.continueFromKeyStep() }
+        while !h.model.isChecking { await Task.yield() }
+        h.model.windowClosedEarly()
+        #expect(!h.settings.settings.onboardingDone) // no key yet
+        release()
+        await check.value
+        #expect(try h.secrets.apiKey(for: .openai) == "sk-good")
+        #expect(h.settings.settings.onboardingDone)
+    }
+
+    @Test func closingDuringARejectedKeyCheckIsNotDone() async throws {
+        let h = Harness()
+        h.llm.result = .failure(.api(provider: .openai, status: 401, apiCode: nil, message: "401"))
+        let release = h.llm.holdChecks()
+        await h.model.advance()
+        h.model.newKey = "sk-bad"
+        let check = Task { await h.model.continueFromKeyStep() }
+        while !h.model.isChecking { await Task.yield() }
+        h.model.windowClosedEarly()
+        release()
+        await check.value
+        #expect(try h.secrets.apiKey(for: .openai) == nil)
+        #expect(!h.settings.settings.onboardingDone)
+    }
+
     // MARK: Step 1 example
 
     @Test func exampleIsTheFirstEnabledActionWithAShortcut() throws {
@@ -255,16 +299,28 @@ private final class FakeLLM: LLMClient, @unchecked Sendable {
     private var _checked: [Check] = []
     private var _result: Result<[String], LLMError> = .success(["model"])
 
+    private var _gate: AsyncStream<Void>?
+
     var checked: [Check] { lock.withLock { _checked } }
     var result: Result<[String], LLMError> {
         get { lock.withLock { _result } }
         set { lock.withLock { _result = newValue } }
     }
 
+    /// Makes `listModels` wait until the returned function is called.
+    func holdChecks() -> () -> Void {
+        let (stream, continuation) = AsyncStream<Void>.makeStream()
+        lock.withLock { _gate = stream }
+        return { continuation.finish() }
+    }
+
     func complete(prompt: String, provider: ProviderID, model: String, apiKey: String) async throws(LLMError) -> String { "" }
 
     func listModels(provider: ProviderID, apiKey: String) async throws(LLMError) -> [String] {
         lock.withLock { _checked.append(Check(provider: provider, key: apiKey)) }
+        if let gate = lock.withLock({ _gate }) {
+            for await _ in gate {}
+        }
         return try result.get()
     }
 }
