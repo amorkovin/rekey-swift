@@ -34,7 +34,7 @@ scripts/package.sh                 # Release build + build/dist/Rekey-<version>.
 open build/DerivedData/Build/Products/Debug/Rekey.app
 ```
 
-README screenshots (`docs/screenshots/`) come from the opt-in render tests (`SettingsRenderTests`, `TranslationRenderTests`, `OnboardingIndicatorRenderTests`): `TEST_RUNNER_REKEY_RENDER_DIR=<dir> scripts/test.sh -only-testing:RekeyTests/<Suite>`.
+README screenshots (`docs/screenshots/`) come from the opt-in render tests (`ReadmeScreenshotTests`; renders every README picture, light and dark, with a drawn window frame): `TEST_RUNNER_REKEY_RENDER_DIR=<dir> scripts/test.sh -only-testing:RekeyTests/<Suite>`.
 
 The scripts set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` themselves (harmless now that `xcode-select` points to Xcode) and sign with "Rekey Local Signing" when `security find-identity -v -p codesigning` lists it, else ad-hoc. Raw equivalents:
 
