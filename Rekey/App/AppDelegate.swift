@@ -42,9 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let needsOnboarding = !services.settings.settings.onboardingDone
 
         // 3. Outside onboarding, ask for Accessibility right away (onboarding asks on its own page).
-        // TODO(Stage 4): restore `!needsOnboarding &&` once the onboarding window exists; until then
-        // nothing else would ask.
-        if !services.permissions.isAccessibilityTrusted {
+        if !needsOnboarding && !services.permissions.isAccessibilityTrusted {
             services.permissions.requestAccessibility()
         }
 
@@ -217,8 +215,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.refresh()
     }
 
-    /// TODO(Stage 4): onboarding window (spec 02 §6.5).
+    /// Onboarding window (spec 02 §6.5).
     private func showOnboarding() {
-        log.debug("Onboarding is not implemented yet")
+        services.onboarding.show()
     }
 }

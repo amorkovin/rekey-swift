@@ -20,6 +20,8 @@ final class AppServices {
     let translationWindow: any TranslationWindowOpening
     /// Error alerts of the action flow (`Flow/`).
     let alerts: any AlertPresenting
+    /// The first-run wizard.
+    let onboarding: any OnboardingPresenting
 
     init(
         settings: any SettingsStoring,
@@ -33,7 +35,8 @@ final class AppServices {
         resultWindow: any ResultPresenting,
         speech: any SpeechSpeaking,
         translationWindow: any TranslationWindowOpening,
-        alerts: any AlertPresenting
+        alerts: any AlertPresenting,
+        onboarding: any OnboardingPresenting
     ) {
         self.settings = settings
         self.secrets = secrets
@@ -47,27 +50,32 @@ final class AppServices {
         self.speech = speech
         self.translationWindow = translationWindow
         self.alerts = alerts
+        self.onboarding = onboarding
     }
 
     /// The services the app runs with.
     static func live() -> AppServices {
         let settings = SettingsStore()
+        let secrets = KeychainSecretsStore()
+        let llm = HTTPLLMClient()
+        let permissions = AccessibilityPermissions()
         let speech = SystemSpeech()
         let resultWindow = ResultWindowController(speech: speech)
         return AppServices(
             settings: settings,
-            secrets: KeychainSecretsStore(),
-            llm: HTTPLLMClient(),
+            secrets: secrets,
+            llm: llm,
             hotkeys: CarbonHotkeyManager(),
             keystrokes: CGEventKeystrokeSender(),
             clipboard: PasteboardClipboard(),
-            permissions: AccessibilityPermissions(),
+            permissions: permissions,
             indicator: IndicatorPanelController(isEnabled: { settings.settings.general.showIndicator }),
             resultWindow: resultWindow,
             speech: speech,
             // TODO(Stage 4): the real translation window.
             translationWindow: PlaceholderTranslationWindow(resultWindow: resultWindow),
-            alerts: ModalAlertPresenter()
+            alerts: ModalAlertPresenter(),
+            onboarding: OnboardingWindowController(settings: settings, secrets: secrets, llm: llm, permissions: permissions)
         )
     }
 
