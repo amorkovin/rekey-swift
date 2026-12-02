@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The source text area: a plain `NSTextView` (15 pt, line height 1.5, 12x14 padding) so the caret, focus and
+/// The source text area: a plain `NSTextView` (15 pt, 1.5 line pitch via `lineSpacing`, 12x14 padding) so the caret, focus and
 /// IME behave natively and `⌘←/→` can be overridden by the window's key monitor. The placeholder is drawn
 /// by the SwiftUI side. Spec 03 §4.
 struct SourceTextEditor: NSViewRepresentable {
@@ -31,7 +31,8 @@ struct SourceTextEditor: NSViewRepresentable {
         textView.textColor = NSColor(Tokens.Palette.text)
         textView.insertionPointColor = NSColor(Tokens.Palette.accent)
         textView.selectedTextAttributes = [.backgroundColor: NSColor(Tokens.Palette.selection)]
-        textView.textContainerInset = NSSize(width: 14, height: 12)
+        // The line spacing goes below each line, so the first line moves up by it; the inset puts it back.
+        textView.textContainerInset = NSSize(width: 14, height: 12 + Self.extraLineSpacing)
         textView.textContainer?.lineFragmentPadding = 0
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
@@ -39,9 +40,7 @@ struct SourceTextEditor: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.setAccessibilityLabel("Text to translate")
 
-        let style = NSMutableParagraphStyle()
-        style.lineHeightMultiple = 1.5
-        textView.defaultParagraphStyle = style
+        textView.defaultParagraphStyle = Self.paragraphStyle
         textView.typingAttributes = Self.attributes
 
         let scrollView = NSScrollView()
@@ -74,10 +73,19 @@ struct SourceTextEditor: NSViewRepresentable {
         }
     }
 
-    private static var attributes: [NSAttributedString.Key: Any] {
+    /// Half a line of extra space between lines (the look of `lineHeightMultiple = 1.5`). `lineSpacing` and not
+    /// `lineHeightMultiple`: TextKit sizes the caret to the line fragment, so a 1.5 multiple drew a caret half a
+    /// line taller than the text, while `lineSpacing` is added outside the caret's height.
+    static let extraLineSpacing: CGFloat = (font.ascender - font.descender + font.leading).rounded(.up) * 0.5
+
+    private static var paragraphStyle: NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        style.lineHeightMultiple = 1.5
-        return [.font: font, .foregroundColor: NSColor(Tokens.Palette.text), .paragraphStyle: style]
+        style.lineSpacing = extraLineSpacing
+        return style
+    }
+
+    private static var attributes: [NSAttributedString.Key: Any] {
+        [.font: font, .foregroundColor: NSColor(Tokens.Palette.text), .paragraphStyle: paragraphStyle]
     }
 
     @MainActor
