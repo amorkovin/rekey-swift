@@ -85,7 +85,7 @@ struct SettingsStoreTests {
         #expect(s.general.model(for: .google) == ProviderID.google.defaultModel)
         #expect(!s.general.showIndicator && s.general.playSound && s.general.restoreClipboard)
         #expect(s.paused)
-        #expect(s.onboardingDone)
+        #expect(!s.onboardingDone) // keys are not imported: the wizard shows once
 
         #expect(s.actions.count == 3)
         #expect(s.actions[0].id == UUID(uuidString: "11111111-2222-4333-8444-555555555555"))
@@ -113,7 +113,7 @@ struct SettingsStoreTests {
         #expect(s.actions.map(\.shortcut) == ["Control+Alt+Shift+E", "Control+Alt+Shift+X"])
         #expect(s.actions.allSatisfy { $0.mode == .replace && $0.enabled })
         #expect(s.translator == TranslatorSettings())
-        #expect(s.onboardingDone)
+        #expect(!s.onboardingDone)
     }
 
     @Test func importDoesNotModifyElectronFileAndRunsOnce() throws {
@@ -214,8 +214,16 @@ struct SettingsStoreTests {
         #expect(ElectronConfigImporter.parse(Data(noShortcut.utf8))?.translator.shortcut == "")
     }
 
-    @Test func missingOnboardingFlagWithoutKeysMeansNotDone() {
-        let cfg = #"{"general": {}}"#
-        #expect(ElectronConfigImporter.parse(Data(cfg.utf8))?.onboardingDone == false)
+    /// Keys are not imported, so the first Swift launch always runs the wizard (spec 01 §1.8, Swift port note).
+    @Test func importedOnboardingIsNeverDone() {
+        let configs = [
+            #"{"general": {}}"#,
+            #"{"onboardingDone": true, "providerKeys": {"openai": {"app": "AAAA"}}}"#,
+            #"{"openAiApiKey": "plain"}"#,
+            #"{"apiKeys": {"app": "AAAA"}}"#,
+        ]
+        for cfg in configs {
+            #expect(ElectronConfigImporter.parse(Data(cfg.utf8))?.onboardingDone == false, "\(cfg)")
+        }
     }
 }

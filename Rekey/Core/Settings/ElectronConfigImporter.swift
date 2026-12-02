@@ -58,20 +58,15 @@ enum ElectronConfigImporter {
         // translator (§1.6)
         let translator = parseTranslator(root["preferencesTextareaTranslator"])
 
-        // onboarding (§1.7): undefined + any key blob means done.
-        let onboardingDone: Bool
-        if let done = root["onboardingDone"] as? Bool {
-            onboardingDone = done
-        } else {
-            onboardingDone = hasAnyKeyBlob(root)
-        }
-
+        // Onboarding: deliberately not imported (deviation from §1.7/§1.8, see the note in §1.8). API keys are
+        // not imported, so the first Swift launch has no key; the wizard shows once to enter it and to grant
+        // Accessibility to this app.
         return AppSettings(
             general: general,
             actions: actions,
             translator: translator,
             paused: (root["paused"] as? Bool) == true,
-            onboardingDone: onboardingDone
+            onboardingDone: false
         )
     }
 
@@ -103,15 +98,6 @@ enum ElectronConfigImporter {
             switchPrev: dict["switchPrev"] as? String ?? defaults.switchPrev,
             switchNext: dict["switchNext"] as? String ?? defaults.switchNext
         )
-    }
-
-    private static func hasAnyKeyBlob(_ root: [String: Any]) -> Bool {
-        if let legacy = root["openAiApiKey"] as? String, !legacy.isEmpty { return true }
-        if let keys = root["apiKeys"] as? [String: Any], !keys.isEmpty { return true }
-        if let providers = root["providerKeys"] as? [String: Any] {
-            for case let slots as [String: Any] in providers.values where !slots.isEmpty { return true }
-        }
-        return false
     }
 
     private static func decode<T: Decodable>(_ type: T.Type, from object: Any) -> T? {
