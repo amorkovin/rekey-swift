@@ -4,8 +4,8 @@ import os
 // TODO(Stage 4): remove when Settings exists
 
 /// Stop-gap until the Settings window (stage 4): the status-menu item "Set API Key…" opens this alert to pick
-/// the active provider and store its API key in the Keychain. The key is never logged or shown; the field
-/// placeholder shows only the last four characters of a saved key (`KeyHint`).
+/// the active provider and store its API key in the Keychain. The key is never logged or shown; the status line
+/// shows only the last four characters of a saved key (`KeyHint`). "Settings…" opens it too until stage 4.
 @MainActor
 final class TemporaryAPIKeyDialog: NSObject {
     private let settings: any SettingsStoring
@@ -84,13 +84,15 @@ final class TemporaryAPIKeyDialog: NSObject {
         updateHint()
     }
 
+    /// The hint goes to the status line, not the field: an `NSSecureTextField` in an alert accessory view kept
+    /// drawing its placeholder under the bullets while the user typed, so the field has none.
     private func updateHint() {
         let provider = selectedProvider
         let hint = secrets.hint(for: provider)
-        field.placeholderString = hint.hasKey ? "••••••••••••" + hint.last4 : provider.info.keyPlaceholder
+        field.placeholderString = nil
         let model = settings.settings.general.model(for: provider)
         status.stringValue = hint.hasKey
-            ? "A key is saved · model \(model)"
+            ? "Saved key ends in \(hint.last4) · model \(model)"
             : "No \(provider.shortName) key saved · model \(model)"
     }
 

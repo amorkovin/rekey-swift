@@ -15,8 +15,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         /// Enabled actions only, in order.
         var actions: [MenuAction]
         var translatorShortcut: MenuShortcut?
-        /// TODO(Stage 4): the Settings and translation windows don't exist yet; while false, "Edit Actions…",
-        /// "Translation Window" and "Settings…" are shown disabled.
+        /// TODO(Stage 4): the Settings and translation windows don't exist yet; while false, "Edit Actions…" and
+        /// "Translation Window" are shown disabled, and "Settings…" too unless the temporary key dialog is shown.
         var windowsAvailable: Bool = false
     }
 
@@ -135,7 +135,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         items.append(translation)
         let settings = item("Settings…", tag: .settings, target: target,
                             shortcut: MenuShortcut(keyEquivalent: ",", modifiers: .command))
-        settings.isEnabled = state.windowsAvailable
+        // TODO(Stage 4): `|| showsSetAPIKey` — until the window exists, Settings… opens the temporary key dialog.
+        settings.isEnabled = state.windowsAvailable || showsSetAPIKey
         items.append(settings)
         if showsSetAPIKey {
             // TODO(Stage 4): remove when Settings exists
