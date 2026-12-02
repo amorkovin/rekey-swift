@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// `SettingsWindowPresenting`: one reusable `NSWindow` (760×560, min 680×500, transparent title bar over
+/// `SettingsWindowPresenting`: one reusable `NSWindow` (760×660, min 680×500, transparent title bar over
 /// the custom toolbar). Spec 03 §3, §3.4, §3.5; spec 02 §6.6.
 ///
 /// Not a SwiftUI `Settings` scene (unreliable in an `LSUIElement` app). The models live as long as the
@@ -78,9 +78,12 @@ final class SettingsWindowController: NSObject, SettingsWindowPresenting, NSWind
 
     // MARK: Window
 
+    /// Tall enough for the General tab without a scroll bar (spec 03 says 560; the owner asked for no scrolling).
+    static let defaultHeight: CGFloat = 660
+
     private func makeWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: Self.defaultHeight),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -95,6 +98,15 @@ final class SettingsWindowController: NSObject, SettingsWindowPresenting, NSWind
         window.contentView = NSHostingView(rootView: makeRootView())
         window.setFrameAutosaveName("RekeySettings")
         if !window.setFrameUsingName("RekeySettings") { window.center() }
+        // General must fit without scrolling when the window opens, also for a smaller frame saved earlier.
+        let content = window.contentRect(forFrameRect: window.frame)
+        if content.height < Self.defaultHeight {
+            let grow = Self.defaultHeight - content.height
+            var frame = window.frame
+            frame.size.height += grow
+            frame.origin.y -= grow
+            window.setFrame(window.constrainFrameRect(frame, to: window.screen), display: false)
+        }
         tabObservation = state.$tab.dropFirst().sink { [weak self, weak window] tab in
             window?.title = tab.title
             // Switching tabs is a blur for the editors: save pending text now.
