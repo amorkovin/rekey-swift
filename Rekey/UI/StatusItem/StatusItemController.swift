@@ -3,7 +3,8 @@ import AppKit
 /// The menu-bar icon and its menu. Spec 02 §5.
 ///
 /// The menu is rebuilt from `stateProvider` every time it opens (`menuNeedsUpdate`), so it never
-/// needs a "settings changed" refresh; call `refresh()` only to update the tooltip/icon.
+/// needs a "settings changed" refresh; call `refresh()` only to update the tooltip/icon. The icon reads only
+/// `isPaused`: the menu state reads the Keychain (key hint), so it is built only when the menu opens.
 @MainActor
 final class StatusItemController: NSObject, NSMenuDelegate {
     /// Everything the menu shows, read fresh on every open.
@@ -42,14 +43,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private let stateProvider: @MainActor () -> State
+    private let isPaused: @MainActor () -> Bool
     private let handlers: Handlers
     private var busy = false
 
     private static let idleImage = templateImage(named: "StatusIcon")
     private static let busyImage = templateImage(named: "StatusIconBusy")
 
-    init(stateProvider: @escaping @MainActor () -> State, handlers: Handlers) {
+    /// - Parameters:
+    ///   - stateProvider: the menu's content, read each time the menu opens.
+    ///   - isPaused: the paused state for the tooltip, read on every `refresh()` (must be cheap).
+    init(stateProvider: @escaping @MainActor () -> State, isPaused: @escaping @MainActor () -> Bool, handlers: Handlers) {
         self.stateProvider = stateProvider
+        self.isPaused = isPaused
         self.handlers = handlers
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
@@ -70,8 +76,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     func refresh() {
         guard let button = statusItem.button else { return }
         button.image = busy ? Self.busyImage : Self.idleImage
-        let paused = stateProvider().paused
-        button.toolTip = busy ? "Rekey — working…" : paused ? "Rekey (paused)" : "Rekey"
+        button.toolTip = busy ? "Rekey — working…" : isPaused() ? "Rekey (paused)" : "Rekey"
     }
 
     // MARK: NSMenuDelegate
