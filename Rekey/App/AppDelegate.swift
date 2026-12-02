@@ -11,8 +11,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     /// The bindings last handed to the hotkey manager; settings changes re-register only when they differ.
     private var registeredBindings: [HotkeyBinding]?
-    // TODO(Stage 4): remove when Settings exists
-    private var apiKeyDialog: TemporaryAPIKeyDialog?
     private var settingsObservation: ObservationToken?
     private var handOffObserver: NSObjectProtocol?
 
@@ -54,8 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             runAction: { [unowned self] id in self.runAction(id) },
             openTranslation: { [unowned self] in self.openTranslation(grabSelection: false) },
             togglePause: { [unowned self] in self.togglePause() },
-            quit: { NSApp.terminate(nil) },
-            setAPIKey: { [unowned self] in self.showAPIKeyDialog() } // TODO(Stage 4): remove when Settings exists
+            quit: { NSApp.terminate(nil) }
         ))
 
         // 5. Global hotkeys; report failures once at startup.
@@ -197,24 +194,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         runner.openTranslator(grabSelection: grabSelection)
     }
 
-    // MARK: Features of later stages
+    // MARK: Windows
 
-    /// TODO(Stage 4): Settings window (spec 03 §3). Until then Settings › General (the menu header, the error
-    /// pill's "Settings" button, the alert's "Open Settings") opens the temporary API key dialog.
+    /// The Settings window on `tab` (menu items, the error pill's "Settings" button, the alert's
+    /// "Open Settings", a second launch). Spec 03 §3.
     private func showSettings(_ tab: SettingsTab) {
-        guard tab == .general else {
-            log.info("Settings window (\(tab.rawValue, privacy: .public)) is not implemented yet")
-            return
-        }
-        showAPIKeyDialog()
-    }
-
-    // TODO(Stage 4): remove when Settings exists
-    private func showAPIKeyDialog() {
-        let dialog = apiKeyDialog ?? TemporaryAPIKeyDialog(settings: services.settings, secrets: services.secrets)
-        apiKeyDialog = dialog
-        dialog.run()
-        statusItem?.refresh()
+        services.settingsWindow.show(tab: tab)
     }
 
     /// TODO(Stage 4): onboarding window (spec 02 §6.5).

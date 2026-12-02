@@ -20,6 +20,8 @@ final class AppServices {
     let translationWindow: any TranslationWindowOpening
     /// Error alerts of the action flow (`Flow/`).
     let alerts: any AlertPresenting
+    /// The Settings window (`UI/Settings`).
+    let settingsWindow: any SettingsWindowPresenting
 
     init(
         settings: any SettingsStoring,
@@ -33,7 +35,8 @@ final class AppServices {
         resultWindow: any ResultPresenting,
         speech: any SpeechSpeaking,
         translationWindow: any TranslationWindowOpening,
-        alerts: any AlertPresenting
+        alerts: any AlertPresenting,
+        settingsWindow: any SettingsWindowPresenting
     ) {
         self.settings = settings
         self.secrets = secrets
@@ -47,6 +50,7 @@ final class AppServices {
         self.speech = speech
         self.translationWindow = translationWindow
         self.alerts = alerts
+        self.settingsWindow = settingsWindow
     }
 
     /// The services the app runs with.
@@ -54,20 +58,33 @@ final class AppServices {
         let settings = SettingsStore()
         let speech = SystemSpeech()
         let resultWindow = ResultWindowController(speech: speech)
+        let secrets = KeychainSecretsStore()
+        let llm = HTTPLLMClient()
+        let hotkeys = CarbonHotkeyManager()
+        let permissions = AccessibilityPermissions()
+        let settingsWindow = SettingsWindowController(services: SettingsServices(
+            settings: settings,
+            secrets: secrets,
+            llm: llm,
+            hotkeys: hotkeys,
+            permissions: permissions,
+            launchAtLogin: MainAppLoginItem()
+        ))
         return AppServices(
             settings: settings,
-            secrets: KeychainSecretsStore(),
-            llm: HTTPLLMClient(),
-            hotkeys: CarbonHotkeyManager(),
+            secrets: secrets,
+            llm: llm,
+            hotkeys: hotkeys,
             keystrokes: CGEventKeystrokeSender(),
             clipboard: PasteboardClipboard(),
-            permissions: AccessibilityPermissions(),
+            permissions: permissions,
             indicator: IndicatorPanelController(isEnabled: { settings.settings.general.showIndicator }),
             resultWindow: resultWindow,
             speech: speech,
             // TODO(Stage 4): the real translation window.
             translationWindow: PlaceholderTranslationWindow(resultWindow: resultWindow),
-            alerts: ModalAlertPresenter()
+            alerts: ModalAlertPresenter(),
+            settingsWindow: settingsWindow
         )
     }
 
