@@ -5,7 +5,7 @@ import AppKit
 enum SingleInstance {
     /// Posted by a second instance before it quits; the running one opens Settings.
     private static var notificationName: Notification.Name {
-        Notification.Name((Bundle.main.bundleIdentifier ?? "com.andreymorkovin.rekey.swift") + ".showSettings")
+        Notification.Name((Bundle.main.bundleIdentifier ?? "com.andreymorkovin.rekey") + ".showSettings")
     }
 
     /// If another instance with the same bundle id runs, asks it to show itself, activates it and

@@ -17,7 +17,7 @@ final class KeychainSecretsStore: SecretsStoring {
     /// Keys read or written in this session, so the data is read (and the user possibly asked) once per launch.
     private var cache: [ProviderID: String] = [:]
 
-    init(service: String = Bundle.main.bundleIdentifier ?? "com.andreymorkovin.rekey.swift") {
+    init(service: String = Bundle.main.bundleIdentifier ?? "com.andreymorkovin.rekey") {
         self.service = service
     }
 

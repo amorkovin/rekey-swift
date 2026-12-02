@@ -2,11 +2,9 @@
 
 Notable changes to Rekey. Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-02: the native Swift rewrite
 
-### 2.0.0 (planned): the native Swift rewrite
-
-Rekey is rewritten as a native macOS app (Swift 6, AppKit + SwiftUI, macOS 14+, no third-party dependencies). It is a port of the Electron app at version 1.1.0 and keeps its features: actions with three result modes, the translation window, four providers, the progress pill and the menu-bar menu. Version numbers in `project.yml` and the bundle id are not switched to the release values yet.
+Rekey is rewritten as a native macOS app (Swift 6, AppKit + SwiftUI, macOS 14+, Apple Silicon, no third-party dependencies). It is a port of the Electron app at version 1.1.0 and keeps its features: actions with three result modes, the translation window, four providers, the progress pill and the menu-bar menu.
 
 #### Added
 
@@ -27,13 +25,13 @@ Rekey is rewritten as a native macOS app (Swift 6, AppKit + SwiftUI, macOS 14+, 
 - **Stable signing.** Builds are signed with one self-signed identity, so Accessibility survives updates. The Keychain still asks for your login password once after each update, the first time Rekey needs a key (click **Always Allow**); it never asks from the menu-bar menu. The "remove Rekey from Accessibility and add it again after every build" step is no longer needed. (The app is still not notarized: run `xattr -cr /Applications/Rekey.app` once after installing.)
 - **API keys are stored in the Keychain by Rekey itself**, one item per provider, instead of in an encrypted blob in the settings file.
 - **Settings are stored in `~/Library/Application Support/Rekey/settings.json`.** The Electron settings are imported once on first launch (actions with their ids, shortcuts, prompts, languages, provider and models) and the Electron config is never modified.
-- The Swift build uses the bundle id `com.andreymorkovin.rekey.swift` during development, so it can be installed next to the Electron app.
+- The bundle id stays `com.andreymorkovin.rekey`: 2.0.0 replaces the Electron app.
 
 #### Upgrading from the Electron version
 
 - **Enter your API keys again** in the welcome window or in **Settings → General**. The Electron keys cannot be imported.
-- Quit the Electron Rekey before running this one. Both register the same global shortcuts, and macOS does not report that conflict.
-- Grant Accessibility to the new app (it is a different app from the Electron one).
+- Quit the Electron Rekey and delete it from Applications before installing this one. Both register the same global shortcuts, and macOS does not report that conflict.
+- Grant Accessibility to the new app (it is a different app from the Electron one). If actions fail although Rekey looks allowed, remove the old Rekey entry from the list and add the app again.
 
 #### Removed
 

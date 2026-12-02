@@ -140,7 +140,7 @@ On the first launch, if there are no Rekey settings yet, Rekey imports your sett
 
 **API keys are not imported.** The Electron app encrypted them with its own secret, so enter each key again in **Settings → General** (or in the welcome window).
 
-The Swift build currently uses its own bundle id, `com.andreymorkovin.rekey.swift`, so it can be installed next to the Electron app. Do not run both at the same time: they use the same shortcuts. Quit the Electron Rekey, then remove it when you are happy with the new one.
+Rekey 2.0 has the same bundle id as the Electron app (`com.andreymorkovin.rekey`) and replaces it: quit the Electron Rekey and delete it from **Applications** before installing. macOS treats the new app as a different one for Accessibility, so allow it again (remove the old **Rekey** entry from the list first if actions fail).
 
 ## Building from source
 
@@ -189,9 +189,9 @@ Project notes are in [CLAUDE.md](CLAUDE.md), the specs in `docs/spec/`, the migr
 To see what Rekey is doing, stream its log (no text or keys are included):
 
 ```bash
-log stream --predicate 'subsystem == "com.andreymorkovin.rekey.swift"' --level info
+log stream --predicate 'subsystem == "com.andreymorkovin.rekey"' --level info
 ```
 
-To reset everything, quit Rekey and delete `~/Library/Application Support/Rekey/`. Stored API keys stay in the Keychain (service `com.andreymorkovin.rekey.swift`).
+To reset everything, quit Rekey and delete `~/Library/Application Support/Rekey/`. Stored API keys stay in the Keychain (service `com.andreymorkovin.rekey`).
 
 See also [CHANGELOG.md](CHANGELOG.md).

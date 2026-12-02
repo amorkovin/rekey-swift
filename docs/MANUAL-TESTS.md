@@ -10,7 +10,7 @@
    - Настройки уже импортированы из Electron при пробном запуске (`~/Library/Application Support/Rekey/settings.json`). В меню будут ваши действия из Electron, а не дефолтные. Чтобы импортировать заново: выйти из Rekey, удалить этот файл, запустить снова.
 4. **Accessibility.** System Settings → Privacy & Security → Accessibility (на macOS 27 раздел называется «Device Control and Data Access»). Включить Rekey из `build/DerivedData/...`. Если там уже есть старая запись Rekey, удалить её кнопкой «−» и добавить заново. Сборка подписана «Rekey Local Signing», поэтому разрешение переживает пересборки. При ad-hoc подписи после каждой сборки его придётся выдавать заново.
 5. **Ключ API.** Меню → **Settings…** → General: выбрать провайдера, вставить ключ (⌘V), нажать Return или уйти из поля. Выбранный провайдер становится активным. В шапке меню должно быть `Ready · <модель>`.
-6. Логи при отладке: `log stream --predicate 'subsystem == "com.andreymorkovin.rekey.swift"' --level info`.
+6. Логи при отладке: `log stream --predicate 'subsystem == "com.andreymorkovin.rekey"' --level info`.
 
 Некоторые проверки требуют правки `settings.json`. **Сначала выйти из Rekey** (иначе приложение перезапишет файл), поправить файл, запустить снова:
 - режим действия: `"mode": "replace" | "copy" | "window"`. Чтобы проверить все три режима, поставьте разные режимы трём действиям;
