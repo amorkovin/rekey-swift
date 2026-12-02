@@ -239,9 +239,13 @@ final class TranslationViewModel: ObservableObject {
         detectedLanguage = ""
     }
 
-    /// The model's answer, trimmed and cut to 30 characters.
+    /// Spec 01 §1.6 (`answer.trim().replace(/[.!"'«»]/g, '').split('\n')[0]`): trim, drop `. ! " ' « »`, take
+    /// the first line; longer than 30 (UTF-16 units, like JS `length`) gives "".
     static func cleanDetectedLanguage(_ answer: String) -> String {
-        String(answer.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
+        let removed: Set<Character> = [".", "!", "\"", "'", "«", "»"]
+        let cleaned = String(answer.trimmingCharacters(in: .whitespacesAndNewlines).filter { !removed.contains($0) })
+        let firstLine = cleaned.components(separatedBy: "\n")[0]
+        return firstLine.utf16.count <= 30 ? firstLine : ""
     }
 
     /// One completion with the active provider, its model and key.
