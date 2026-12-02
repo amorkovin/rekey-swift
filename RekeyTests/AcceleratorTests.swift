@@ -215,17 +215,16 @@ struct AcceleratorTests {
         #expect(Self.ctrlAltShift.eventFlags == [.control, .option, .shift])
     }
 
-    @Test func matchesKeyEvents() throws {
+    @Test func comboFromKeyEvents() throws {
         let left = try #require(KeyCombo(accelerator: "Command+Left"))
         // Arrow key events carry the function and numeric-pad flags; they must not prevent a match.
         let event = try #require(Self.keyEvent(keyCode: kVK_LeftArrow, flags: [.command, .function, .numericPad]))
-        #expect(left.matches(event))
         #expect(KeyCombo(event: event) == left)
 
         let withShift = try #require(Self.keyEvent(keyCode: kVK_LeftArrow, flags: [.command, .shift]))
-        #expect(!left.matches(withShift))
+        #expect(KeyCombo(event: withShift) != left)
         let right = try #require(Self.keyEvent(keyCode: kVK_RightArrow, flags: .command))
-        #expect(!left.matches(right))
+        #expect(KeyCombo(event: right) != left)
     }
 
     @Test func menuKeyEquivalents() {

@@ -32,11 +32,6 @@ extension KeyCombo {
         self.init(keyCode: event.keyCode, modifiers: KeyModifiers(event.modifierFlags))
     }
 
-    /// Same physical key and exactly the same ⌃⌥⇧⌘. `ui/shared.js` `matchesAccelerator`.
-    func matches(_ event: NSEvent) -> Bool {
-        KeyCombo(event: event) == self
-    }
-
     /// `NSMenuItem.keyEquivalent` for showing the shortcut in a menu (lowercase letter, digit, punctuation or a
     /// function-key character), or nil when a menu can't show this key. Keypad digits show as plain digits.
     var menuKeyEquivalent: String? {
