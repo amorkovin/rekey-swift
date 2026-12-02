@@ -12,6 +12,7 @@ struct SettingsRenderTests {
 
     private func makeController() async -> (SettingsWindowController, SettingsHarness) {
         let h = SettingsHarness(keys: [.openai: "sk-proj-abcd3LoA"])
+        h.permissions.isAccessibilityTrusted = true
         h.llm.modelLists[.openai] = .success(["gpt-4.1", "gpt-4o", "gpt-4o-mini"])
         h.hotkeys.takenAccelerators = ["Control+Alt+Shift+S"]
         _ = h.hotkeys.register(AppDelegate.hotkeyBindings(for: h.store.settings))
@@ -36,6 +37,9 @@ struct SettingsRenderTests {
                 )
                 try render(root, size: NSSize(width: 760, height: 560), dark: dark, name: "settings-\(tab.rawValue)")
                 if !dark {
+                    // The window's default size (used for the README screenshots).
+                    try render(root, size: NSSize(width: 760, height: SettingsWindowController.defaultHeight),
+                               dark: dark, name: "settings-\(tab.rawValue)-default")
                     try render(root, size: NSSize(width: 680, height: 500), dark: dark, name: "settings-\(tab.rawValue)-min")
                 }
             }

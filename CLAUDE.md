@@ -30,8 +30,11 @@ Rekey is a personal macOS menu-bar app: **actions** (name + global shortcut + pr
 ```bash
 scripts/build.sh [Debug|Release]   # xcodegen + xcodebuild into build/DerivedData, codesign --verify; prints the .app path
 scripts/test.sh                    # xcodegen + xcodebuild test (extra args are passed through, e.g. -only-testing:RekeyTests/AppSettingsTests)
+scripts/package.sh                 # Release build + build/dist/Rekey-<version>.zip and .dmg (version = MARKETING_VERSION in project.yml; opens no windows)
 open build/DerivedData/Build/Products/Debug/Rekey.app
 ```
+
+README screenshots (`docs/screenshots/`) come from the opt-in render tests (`SettingsRenderTests`, `TranslationRenderTests`, `OnboardingIndicatorRenderTests`): `TEST_RUNNER_REKEY_RENDER_DIR=<dir> scripts/test.sh -only-testing:RekeyTests/<Suite>`.
 
 The scripts set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` themselves (harmless now that `xcode-select` points to Xcode) and sign with "Rekey Local Signing" when `security find-identity -v -p codesigning` lists it, else ad-hoc. Raw equivalents:
 
