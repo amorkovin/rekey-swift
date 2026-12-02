@@ -80,7 +80,11 @@ final class IndicatorPanelController: IndicatorPresenting {
 
     @discardableResult
     func show(_ state: IndicatorState, onClick: (@MainActor () -> Void)?) -> Bool {
-        guard isEnabled() else { return false }
+        guard isEnabled() else {
+            // Turned off mid-action: don't leave the working pill shown earlier on screen.
+            hide()
+            return false
+        }
 
         hideTask?.cancel()
         generation += 1
