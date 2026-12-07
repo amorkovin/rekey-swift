@@ -21,6 +21,7 @@ struct LanguageSegmentedControl: View {
             .padding(.vertical, 2) // room for the selected segment's shadow
             .padding(.trailing, 2)
             .focusable()
+            .focusEffectDisabled() // the square system ring clashes with the rounded track; the accent fill shows the selection
             .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
                 guard press.modifiers.isDisjoint(with: [.command, .option]) else { return .ignored }
                 onStep(press.key == .leftArrow ? -1 : 1)

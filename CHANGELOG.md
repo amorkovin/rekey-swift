@@ -7,6 +7,7 @@ Notable changes to Rekey. Newest first. The format follows [Keep a Changelog](ht
 #### Changed
 
 - **The selected language in the translation window stands out.** It is now filled with the accent blue, and the other languages are muted text; before, the selection was barely visible, especially in dark mode.
+- **No focus ring around the languages.** The square keyboard-focus ring around the language row is gone; arrow keys still switch the language when the row is focused.
 
 ## [2.0.0] - 2026-12-02: the native Swift rewrite
 
