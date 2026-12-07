@@ -34,6 +34,8 @@ scripts/package.sh                 # Release build + build/dist/Rekey-<version>.
 open build/DerivedData/Build/Products/Debug/Rekey.app
 ```
 
+The dmg window layout (background with an arrow, icon positions, fixed size) comes from `scripts/dmg/`: `background.swift` draws the background, `settings.py` configures [dmgbuild](https://github.com/dmgbuild/dmgbuild), which `package.sh` installs (pinned) into `build/tools/dmgbuild` on first use. dmgbuild writes `.DS_Store` itself, so no Finder window opens. Don't set `hide_extensions`: it puts Finder info on the bundle and breaks `codesign --verify --strict`.
+
 README screenshots (`docs/screenshots/`) come from the opt-in render tests (`ReadmeScreenshotTests`; renders every README picture, light and dark, with a drawn window frame): `TEST_RUNNER_REKEY_RENDER_DIR=<dir> scripts/test.sh -only-testing:RekeyTests/<Suite>`.
 
 The scripts set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` themselves (harmless now that `xcode-select` points to Xcode) and sign with "Rekey Local Signing" when `security find-identity -v -p codesigning` lists it, else ad-hoc. Raw equivalents:

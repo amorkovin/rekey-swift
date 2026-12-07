@@ -1,8 +1,11 @@
 #!/bin/bash
 # Builds a Release Rekey.app and packs it for distribution:
 #   build/dist/Rekey-<version>.zip   (ditto, keeps the signature and symlinks)
-#   build/dist/Rekey-<version>.dmg   (the app + an /Applications symlink; no Finder window layout)
-# <version> is MARKETING_VERSION from project.yml. Opens no windows.
+#   build/dist/Rekey-<version>.dmg   (the app + an /Applications symlink in a laid-out window:
+#                                     background with an arrow, fixed size, no toolbar; scripts/dmg/)
+# <version> is MARKETING_VERSION from project.yml. Opens no windows: dmgbuild writes the window
+# layout (.DS_Store) itself instead of scripting Finder. dmgbuild is installed on first use into
+# build/tools/dmgbuild (a Python venv; needs network once); it is a packaging tool only, not part of the app.
 # Usage: scripts/package.sh
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -23,11 +26,20 @@ mkdir -p "$DIST"
 
 ditto -c -k --keepParent "$APP" "$ZIP"
 
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/Rekey.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "Rekey" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
+DMGBUILD_VERSION="1.6.5"
+VENV="$ROOT/build/tools/dmgbuild"
+if ! "$VENV/bin/dmgbuild" --help >/dev/null 2>&1 \
+    || [ "$("$VENV/bin/python3" -m pip show dmgbuild 2>/dev/null | sed -n 's/^Version: //p')" != "$DMGBUILD_VERSION" ]; then
+    rm -rf "$VENV"
+    /usr/bin/python3 -m venv "$VENV"
+    "$VENV/bin/python3" -m pip install --quiet --disable-pip-version-check "dmgbuild==$DMGBUILD_VERSION"
+fi
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+swift "$ROOT/scripts/dmg/background.swift" "$WORK"
+"$VENV/bin/dmgbuild" -s "$ROOT/scripts/dmg/settings.py" \
+    -D app="$APP" -D background="$WORK/background.png" "Rekey" "$DMG" >/dev/null
 
 echo "Version $VERSION"
 ls -lh "$ZIP" "$DMG"

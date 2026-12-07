@@ -249,7 +249,7 @@ scripts/package.sh               # Release build + build/dist/Rekey-<version>.zi
 
 The signing identity is optional but recommended. With it, macOS keeps the Accessibility permission across rebuilds. Without it, the scripts sign ad hoc, and you will have to grant Accessibility again after each build.
 
-`scripts/package.sh` takes the version from `MARKETING_VERSION` in `project.yml`, verifies the signature and writes the zip and dmg to `build/dist/` (ignored by git).
+`scripts/package.sh` takes the version from `MARKETING_VERSION` in `project.yml`, verifies the signature and writes the zip and dmg to `build/dist/` (ignored by git). The dmg opens a laid-out installer window (background with an arrow to Applications); its layout is written by [dmgbuild](https://github.com/dmgbuild/dmgbuild), which the script installs into `build/tools/` on first use (needs network once).
 
 Quit the installed Rekey before running a build from source, and vice versa: both register the same global shortcuts.
 
