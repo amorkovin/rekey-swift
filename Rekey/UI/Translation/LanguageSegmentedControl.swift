@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The large segmented control of target languages (spec 03 §1.3, §4): radio semantics; with the group
-/// focused, left/right arrows step the selection without wrapping.
+/// focused, left/right arrows step the selection without wrapping. Unlike the generic segmented style the
+/// selected segment is accent-filled.
 struct LanguageSegmentedControl: View {
     var languages: [String]
     var selected: String?
@@ -35,14 +36,16 @@ struct LanguageSegmentedControl: View {
     private func segment(_ language: String) -> some View {
         let isSelected = language == selected
         return Button { onSelect(language) } label: {
+            // The selected language is filled with the accent (white semibold text), the others are
+            // plain muted text, so the target language reads at a glance in light and dark mode.
             Text(language)
-                .font(.system(size: 13, weight: isSelected ? .medium : .regular))
-                .foregroundStyle(Tokens.Palette.text)
+                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? Color.white : Tokens.Palette.text2)
                 .padding(.horizontal, 14)
                 .frame(height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(isSelected ? Tokens.Palette.surface : Color.clear)
+                        .fill(isSelected ? Tokens.Palette.accent : Color.clear)
                         .shadow(color: .black.opacity(isSelected ? 0.18 : 0), radius: 1, y: 1)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 6))

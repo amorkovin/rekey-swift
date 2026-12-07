@@ -2,6 +2,12 @@
 
 Notable changes to Rekey. Newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+#### Changed
+
+- **The selected language in the translation window stands out.** It is now filled with the accent blue, and the other languages are muted text; before, the selection was barely visible, especially in dark mode.
+
 ## [2.0.0] - 2026-12-02: the native Swift rewrite
 
 Rekey is rewritten as a native macOS app (Swift 6, AppKit + SwiftUI, macOS 14+, Apple Silicon, no third-party dependencies). It is a port of the Electron app at version 1.1.0 and keeps its features: actions with three result modes, the translation window, four providers, the progress pill and the menu-bar menu.
